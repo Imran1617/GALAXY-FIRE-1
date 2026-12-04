@@ -263,6 +263,76 @@ for(let i=0;i<(modeKey === "clash_squad" ? 4 : 8);i++){
  bot.userData={hp:100,alive:true,phase:Math.random()*6,healthBar:bar,arms:botArms,legs:botLegs,attackCooldown:1+Math.random()*2,attackWindup:0,strafe:Math.random()<.5?-1:1,botIndex:i,coverTarget:null,coverTimer:0};
  bots.push(bot);
 }
+const audioState={context:null,master:null,music:null,sfx:null,muted:false,started:false,stepClock:0};
+function audioContext(){
+ if(audioState.context)return audioState.context;
+ const Ctx=window.AudioContext||window.webkitAudioContext;
+ if(!Ctx)return null;
+ const ctx=new Ctx();
+ const master=ctx.createGain(),music=ctx.createGain(),sfx=ctx.createGain();
+ master.gain.value=.78;music.gain.value=.22;sfx.gain.value=.82;
+ music.connect(master);sfx.connect(master);master.connect(ctx.destination);
+ audioState.context=ctx;audioState.master=master;audioState.music=music;audioState.sfx=sfx;
+ return ctx;
+}
+function tone(freq,duration,wave="sine",gain=.12,when=0,slide=null,bus="sfx"){
+ const ctx=audioContext();if(!ctx)return;
+ const osc=ctx.createOscillator(),amp=ctx.createGain(),start=ctx.currentTime+when;
+ osc.type=wave;osc.frequency.setValueAtTime(freq,start);
+ if(slide)osc.frequency.exponentialRampToValueAtTime(Math.max(20,slide),start+duration);
+ amp.gain.setValueAtTime(.0001,start);amp.gain.exponentialRampToValueAtTime(Math.max(.0002,gain),start+.012);
+ amp.gain.exponentialRampToValueAtTime(.0001,start+duration);
+ osc.connect(amp);amp.connect(audioState[bus]);osc.start(start);osc.stop(start+duration+.03);
+}
+function noiseBurst(duration,gain,frequency=1400){
+ const ctx=audioContext();if(!ctx)return;
+ const length=Math.max(1,Math.floor(ctx.sampleRate*duration)),buffer=ctx.createBuffer(1,length,ctx.sampleRate),data=buffer.getChannelData(0);
+ for(let i=0;i<length;i++)data[i]=(Math.random()*2-1)*(1-i/length);
+ const src=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),amp=ctx.createGain();
+ src.buffer=buffer;filter.type="lowpass";filter.frequency.value=frequency;
+ amp.gain.setValueAtTime(gain,ctx.currentTime);amp.gain.exponentialRampToValueAtTime(.0001,ctx.currentTime+duration);
+ src.connect(filter);filter.connect(amp);amp.connect(audioState.sfx);src.start();src.stop(ctx.currentTime+duration);
+}
+function startAmbientMusic(){
+ const ctx=audioContext();if(!ctx||audioState.started)return;
+ audioState.started=true;
+ const pad=[110,164.81,220];
+ pad.forEach((freq,i)=>{
+  const osc=ctx.createOscillator(),gain=ctx.createGain(),filter=ctx.createBiquadFilter();
+  osc.type=i===1?"triangle":"sine";osc.frequency.value=freq;filter.type="lowpass";filter.frequency.value=520;
+  gain.gain.value=i===0?.12:.055;osc.connect(filter);filter.connect(gain);gain.connect(audioState.music);osc.start();
+ });
+ const pulse=ctx.createOscillator(),pulseGain=ctx.createGain();
+ pulse.type="sine";pulse.frequency.value=.12;pulseGain.gain.value=.045;
+ pulse.connect(pulseGain);pulseGain.connect(audioState.music.gain);pulse.start();
+}
+function unlockAudio(){
+ const ctx=audioContext();if(!ctx)return;
+ if(ctx.state==="suspended")ctx.resume();
+ startAmbientMusic();
+}
+function playGunshot(){
+ noiseBurst(.19,.42,1900);tone(92,.16,"triangle",.32,0,42);tone(680,.055,"square",.055);
+}
+function playEnemyShot(){noiseBurst(.12,.18,1250);tone(76,.12,"triangle",.12,0,38);}
+function playReload(){tone(620,.045,"square",.09);tone(390,.07,"square",.08,.16);tone(780,.055,"square",.08,.52);}
+function playHit(){tone(260,.11,"sawtooth",.1,0,120);}
+function playElimination(){
+ tone(520,.12,"triangle",.16);tone(780,.16,"triangle",.14,.11);tone(1040,.22,"sine",.12,.23);
+ if("speechSynthesis" in window&&audioState.context){
+  try{window.speechSynthesis.cancel();const cue=new SpeechSynthesisUtterance("Target eliminated");cue.rate=1.12;cue.pitch=.72;cue.volume=.48;window.speechSynthesis.speak(cue);}catch(e){}
+ }
+}
+function playFootstep(crouch=false){
+ noiseBurst(.055,crouch?.035:.075,420);tone(crouch?68:92,.07,"sine",crouch?.025:.045,0,52);
+}
+function toggleGameAudio(){
+ unlockAudio();audioState.muted=!audioState.muted;
+ if(audioState.master)audioState.master.gain.setTargetAtTime(audioState.muted?0:.78,audioState.context.currentTime,.04);
+ const button=$("#soundToggle");if(button)button.textContent=audioState.muted?"SOUND OFF":"SOUND ON";
+}
+document.addEventListener("pointerdown",unlockAudio,{once:true});
+document.addEventListener("keydown",unlockAudio,{once:true});
 const raycaster=new THREE.Raycaster();
 function createEnemyTracer(bot){
  const start=new THREE.Vector3(bot.position.x,1.58,bot.position.z);
@@ -390,7 +460,7 @@ function switchWeapon(){if(reload)return;weaponIndex=(weaponIndex+1)%weapons.len
 function shoot(){
  if(gameOver||reload||ammo<=0||fireCooldown>0)return;
  const weapon=weapons[weaponIndex];
- ammo--;fireCooldown=1/weapon.rate;updateHud();
+ ammo--;fireCooldown=1/weapon.rate;updateHud();playGunshot();
  const dir=new THREE.Vector3(0,0,-1).applyEuler(new THREE.Euler(pitch,yaw,0,"YXZ"));
  const origin=new THREE.Vector3().copy(player.position).add(new THREE.Vector3(0,1.65,0));
  raycaster.set(origin,dir);
@@ -414,7 +484,7 @@ function shoot(){
   obj.userData.healthBar.fill.material.color.setHex(obj.userData.hp<=30?0xff554d:0x52e58c);
   const crosshair=$("#crosshair");crosshair.style.filter="drop-shadow(0 0 5px #ffcf62)";setTimeout(()=>{crosshair.style.filter="";},110);
   if(obj.userData.hp<=0){
-   obj.userData.alive=false;scene.remove(obj);scene.remove(obj.userData.healthBar.group);kills++;updateHud();
+   obj.userData.alive=false;scene.remove(obj);scene.remove(obj.userData.healthBar.group);kills++;playElimination();updateHud();
    createLoot(obj.position.x,obj.position.z,"ammo");
    if(kills===bots.length)finishMatch("AREA CLEAR — ALL HOSTILES ELIMINATED");
   }
@@ -422,7 +492,7 @@ function shoot(){
 }
 function reloadGun(){
  const weapon=weapons[weaponIndex];if(reload||ammo===weapon.mag||reserve<=0||gameOver)return;
- reload=true;reloadProgress=0;reloadDuration=weapon.reload;$("#message").textContent="RELOADING…";
+ reload=true;reloadProgress=0;reloadDuration=weapon.reload;playReload();$("#message").textContent="RELOADING…";
  setTimeout(()=>{const loaded=Math.min(weapon.mag-ammo,reserve);ammo+=loaded;reserve-=loaded;reload=false;reloadProgress=0;magazine.position.y=1.34;magazine.visible=true;gun.position.y=1.55;$("#message").textContent="";updateHud();},weapon.reload*1000);
 }
 $("#fire").addEventListener("pointerdown",e=>{e.preventDefault();fireHeld=true;shoot();});
@@ -430,6 +500,7 @@ $("#fire").addEventListener("pointerup",()=>fireHeld=false);
 $("#fire").addEventListener("pointercancel",()=>fireHeld=false);
 $("#fire").addEventListener("pointerleave",()=>fireHeld=false);
 $("#reload").addEventListener("pointerdown",e=>{e.preventDefault();reloadGun();});
+$("#soundToggle").addEventListener("pointerdown",e=>{e.preventDefault();toggleGameAudio();});
 $("#weapon").addEventListener("pointerdown",e=>{e.preventDefault();switchWeapon();});
 $("#aim").addEventListener("pointerdown",e=>{e.preventDefault();aiming=!aiming;$("#aim").textContent=aiming?"HIP":"AIM";camera.fov=aiming?43:68;camera.updateProjectionMatrix();});
 $("#sprint").addEventListener("pointerdown",e=>{e.preventDefault();sprinting=!sprinting;$("#sprint").textContent=sprinting?"RUN":"WALK";});
@@ -483,6 +554,7 @@ function animate(){
  player.rotation.y=yaw;
  locomotionPhase+=dt*(crouching?7:((keys.ShiftLeft||sprinting)?13:9));
  const moving=move.length()>.08;
+ if(moving){audioState.stepClock+=dt;const stepInterval=crouching?.62:sprinting||keys.ShiftLeft?.29:.43;if(audioState.stepClock>=stepInterval){audioState.stepClock=0;playFootstep(crouching);}}else audioState.stepClock=0;
  const stride=moving?Math.sin(locomotionPhase):0;
  legs.forEach((l,i)=>{l.rotation.x=moving?stride*(crouching?.28:.55)*(i===0?1:-1):THREE.MathUtils.lerp(l.rotation.x,0,.18);});
  arms.forEach(({mesh,side})=>{mesh.rotation.x=THREE.MathUtils.lerp(mesh.rotation.x,moving?Math.sin(locomotionPhase+Math.PI)*(crouching?.12:.18):0,.16);mesh.rotation.z=side*-.24;});
@@ -514,9 +586,9 @@ function animate(){
   if(data.attackWindup>0){
    data.attackWindup-=dt;
    if(data.attackWindup<=0&&playerDist<24&&hasLineOfSight){
-    createEnemyTracer(bot);
+    createEnemyTracer(bot);playEnemyShot();
     const rangeDamage=playerDist<7?7:playerDist<14?5:3;
-    health=Math.max(0,health-(modeKey==="clash_squad"?rangeDamage+1:rangeDamage));updateHud();
+    health=Math.max(0,health-(modeKey==="clash_squad"?rangeDamage+1:rangeDamage));playHit();updateHud();
     const flash=$("#message");flash.textContent="UNDER FIRE — TAKE COVER";
     if(health===0)finishMatch("OPERATIVE DOWN — RESTART TO TRY AGAIN");
    }
