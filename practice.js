@@ -44,8 +44,22 @@ function building(x,z,w=6,d=5){
  const group=new THREE.Group();
  const wallMat=new THREE.MeshStandardMaterial({color:theme.hut,roughness:.92});
  const trimMat=new THREE.MeshStandardMaterial({color:0x343d42,roughness:.8});
- const body=new THREE.Mesh(new THREE.BoxGeometry(w,3.4,d),wallMat);
- body.position.y=1.7; body.castShadow=true; body.receiveShadow=true; group.add(body);
+ // Open-plan shell: separate walls leave a real doorway and a visible interior.
+ const wallH=3.4, wallT=.28, frontZ=d/2-wallT/2;
+ const floor=new THREE.Mesh(new THREE.BoxGeometry(w-.3,.16,d-.3),new THREE.MeshStandardMaterial({color:0x655d50,roughness:1}));
+ floor.position.y=.08;floor.receiveShadow=true;group.add(floor);
+ const backWall=new THREE.Mesh(new THREE.BoxGeometry(w,wallH,wallT),wallMat);
+ backWall.position.set(0,wallH/2,-d/2+wallT/2);group.add(backWall);
+ for(const side of [-1,1]){
+  const sideWall=new THREE.Mesh(new THREE.BoxGeometry(wallT,wallH,d),wallMat);
+  sideWall.position.set(side*(w/2-wallT/2),wallH/2,0);group.add(sideWall);
+  const frontWing=new THREE.Mesh(new THREE.BoxGeometry((w-1.25)/2,wallH,wallT),wallMat);
+  frontWing.position.set(side*(w+1.25)/4,wallH/2,frontZ);group.add(frontWing);
+ }
+ const lintel=new THREE.Mesh(new THREE.BoxGeometry(1.25,.48,wallT),wallMat);
+ lintel.position.set(0,wallH-.24,frontZ);group.add(lintel);
+ [backWall,...group.children.filter(c=>c.geometry===undefined)].forEach(()=>{});
+ group.children.forEach(part=>{if(part.isMesh){part.castShadow=true;part.receiveShadow=true;}});
  const roof=new THREE.Mesh(new THREE.ConeGeometry(Math.max(w,d)*.82,1.8,4),trimMat);
  roof.rotation.y=Math.PI/4; roof.position.y=4.2; roof.castShadow=true; group.add(roof);
  const door=new THREE.Mesh(new THREE.BoxGeometry(1.05,2.15,.12),trimMat);
@@ -141,6 +155,7 @@ const operativeRig=new THREE.Group();player.add(operativeRig);
 const armor=new THREE.MeshStandardMaterial({color:0x273d4a,roughness:.65});
 const bright=new THREE.MeshStandardMaterial({color:0x50d9e8,emissive:0x0c4852});
 const skin=new THREE.MeshStandardMaterial({color:0xb98565});
+const darkGear=new THREE.MeshStandardMaterial({color:0x17242d,roughness:.82});
 function part(parent,geo,mat,x,y,z){const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;}
 part(operativeRig,new THREE.CapsuleGeometry(.48,.95,5,9),armor,0,1.15,0);
 part(operativeRig,new THREE.SphereGeometry(.38,14,12),skin,0,2.12,0);
@@ -159,7 +174,6 @@ const legs=[];
 for(const x of [-.22,.22]){const leg=part(operativeRig,new THREE.CapsuleGeometry(.17,.65,4,7),armor,x,.48,0);legs.push(leg);}
 
 // Original operative field kit: helmet visor, chest rig, shoulder armor, pack and boots.
-const darkGear=new THREE.MeshStandardMaterial({color:0x17242d,roughness:.82});
 const alloy=new THREE.MeshStandardMaterial({color:0x647b83,metalness:.48,roughness:.42});
 const visor=new THREE.MeshStandardMaterial({color:0x102c3a,metalness:.72,roughness:.18,emissive:0x071b25});
 part(operativeRig,new THREE.BoxGeometry(.34,.13,.16),darkGear,0,2.49,-.03);
