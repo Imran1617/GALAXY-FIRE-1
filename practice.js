@@ -63,7 +63,10 @@ part(player,new THREE.CapsuleGeometry(.48,.95,5,9),armor,0,1.15,0);
 part(player,new THREE.SphereGeometry(.38,14,12),skin,0,2.12,0);
 part(player,new THREE.SphereGeometry(.41,14,12),armor,0,2.34,0);
 part(player,new THREE.BoxGeometry(.9,.18,.46),bright,0,1.75,-.02);
-const gun=part(player,new THREE.BoxGeometry(.18,.18,1.25),new THREE.MeshStandardMaterial({color:0x1c252c}),.42,1.55,-.55);
+part(player,new THREE.BoxGeometry(.62,.55,.52),armor,0,1.32,-.08);
+for(const side of [-1,1]){const arm=part(player,new THREE.CapsuleGeometry(.14,.58,4,7),armor,side*.48,1.52,-.22);arm.rotation.z=side*-.24;}
+const gun=part(player,new THREE.BoxGeometry(.18,.18,1.25),new THREE.MeshStandardMaterial({color:0x1c252c,metalness:.55,roughness:.4}),.42,1.55,-.55);
+const muzzle=new THREE.Mesh(new THREE.SphereGeometry(.13,8,8),new THREE.MeshBasicMaterial({color:0xffd16a}));muzzle.position.set(.42,1.55,-1.22);muzzle.visible=false;player.add(muzzle);
 const legs=[];
 for(const x of [-.22,.22]){const leg=part(player,new THREE.CapsuleGeometry(.17,.65,4,7),armor,x,.48,0);legs.push(leg);}
 player.position.set(0,0,0);
@@ -108,9 +111,15 @@ function shoot(){
  const weapon=weapons[weaponIndex];
  ammo--;fireCooldown=1/weapon.rate;updateHud();
  const dir=new THREE.Vector3(0,0,-1).applyEuler(new THREE.Euler(pitch,yaw,0,"YXZ"));
- raycaster.set(new THREE.Vector3().copy(player.position).add(new THREE.Vector3(0,1.65,0)),dir);
+ const origin=new THREE.Vector3().copy(player.position).add(new THREE.Vector3(0,1.65,0));
+ raycaster.set(origin,dir);
+ muzzle.visible=true;setTimeout(()=>{muzzle.visible=false;},65);
  const targets=bots.filter(b=>b.userData.alive);
  const hit=raycaster.intersectObjects(targets,true)[0];
+ const tracerEnd=hit?hit.point:origin.clone().addScaledVector(dir,48);
+ const tracerGeometry=new THREE.BufferGeometry().setFromPoints([origin,tracerEnd]);
+ const tracer=new THREE.Line(tracerGeometry,new THREE.LineBasicMaterial({color:0xffd17a,transparent:true,opacity:.9}));scene.add(tracer);
+ setTimeout(()=>{scene.remove(tracer);tracerGeometry.dispose();},75);
  if(hit){
   let obj=hit.object;while(obj.parent&&obj.parent!==scene)obj=obj.parent;
   obj.userData.hp-=weapon.damage;
