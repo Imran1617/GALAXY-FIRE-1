@@ -107,6 +107,10 @@ const arms=[];
 for(const side of [-1,1]){const arm=part(operativeRig,new THREE.CapsuleGeometry(.14,.58,4,7),armor,side*.48,1.52,-.22);arm.rotation.z=side*-.24;arms.push({mesh:arm,side});}
 const gun=part(operativeRig,new THREE.BoxGeometry(.18,.18,1.25),new THREE.MeshStandardMaterial({color:0x1c252c,metalness:.55,roughness:.4}),.42,1.55,-.55);
 const muzzle=new THREE.Mesh(new THREE.SphereGeometry(.13,8,8),new THREE.MeshBasicMaterial({color:0xffd16a}));muzzle.position.set(.42,1.55,-1.22);muzzle.visible=false;operativeRig.add(muzzle);
+const magazine=part(operativeRig,new THREE.BoxGeometry(.14,.32,.18),darkGear,.42,1.34,-.48);
+const impactFlash=new THREE.Mesh(new THREE.SphereGeometry(.16,8,8),new THREE.MeshBasicMaterial({color:0xffb24a,transparent:true,opacity:.9}));
+impactFlash.visible=false;scene.add(impactFlash);
+let reloadProgress=0,reloadDuration=0;
 const legs=[];
 for(const x of [-.22,.22]){const leg=part(operativeRig,new THREE.CapsuleGeometry(.17,.65,4,7),armor,x,.48,0);legs.push(leg);}
 
@@ -202,10 +206,11 @@ function shoot(){
  const dir=new THREE.Vector3(0,0,-1).applyEuler(new THREE.Euler(pitch,yaw,0,"YXZ"));
  const origin=new THREE.Vector3().copy(player.position).add(new THREE.Vector3(0,1.65,0));
  raycaster.set(origin,dir);
- muzzle.visible=true;gun.position.z=-.72;setTimeout(()=>{muzzle.visible=false;},65);
+ muzzle.visible=true;gun.position.z=-.76;rigRecoil=.12;setTimeout(()=>{muzzle.visible=false;},65);
  const targets=bots.filter(b=>b.userData.alive);
  const hit=raycaster.intersectObjects(targets,true)[0];
  const tracerEnd=hit?hit.point:origin.clone().addScaledVector(dir,48);
+ if(hit){impactFlash.position.copy(hit.point);impactFlash.visible=true;impactFlash.scale.setScalar(.65+Math.random()*.5);setTimeout(()=>{impactFlash.visible=false;},85);}
  const tracerGeometry=new THREE.BufferGeometry().setFromPoints([origin,tracerEnd]);
  const tracer=new THREE.Line(tracerGeometry,new THREE.LineBasicMaterial({color:0xffd17a,transparent:true,opacity:.9}));scene.add(tracer);
  setTimeout(()=>{scene.remove(tracer);tracerGeometry.dispose();},75);
@@ -226,8 +231,8 @@ function shoot(){
 }
 function reloadGun(){
  const weapon=weapons[weaponIndex];if(reload||ammo===weapon.mag||reserve<=0||gameOver)return;
- reload=true;$("#message").textContent="RELOADING…";
- setTimeout(()=>{const loaded=Math.min(weapon.mag-ammo,reserve);ammo+=loaded;reserve-=loaded;reload=false;$("#message").textContent="";updateHud();},weapon.reload*1000);
+ reload=true;reloadProgress=0;reloadDuration=weapon.reload;$("#message").textContent="RELOADING…";
+ setTimeout(()=>{const loaded=Math.min(weapon.mag-ammo,reserve);ammo+=loaded;reserve-=loaded;reload=false;reloadProgress=0;magazine.position.y=1.34;magazine.visible=true;gun.position.y=1.55;$("#message").textContent="";updateHud();},weapon.reload*1000);
 }
 $("#fire").addEventListener("pointerdown",e=>{e.preventDefault();fireHeld=true;shoot();});
 $("#fire").addEventListener("pointerup",()=>fireHeld=false);
@@ -258,6 +263,14 @@ function animate(){
  if(fireHeld&&fireCooldown<=0)shoot();
  rigRecoil=Math.max(0,rigRecoil-dt*5.5);
  gun.position.z=THREE.MathUtils.lerp(gun.position.z,-.55,.22);
+ operativeRig.rotation.x=THREE.MathUtils.lerp(operativeRig.rotation.x,(aiming?-.025:0)-rigRecoil,.28);
+ if(reload){
+  reloadProgress=Math.min(1,reloadProgress+dt/Math.max(.1,reloadDuration));
+  const phase=reloadProgress;
+  magazine.visible=phase<.82;
+  magazine.position.y=1.34-(phase>.18&&phase<.72?.42*Math.sin(Math.PI*(phase-.18)/.54):0);
+  gun.position.y=1.55+(phase>.2&&phase<.78?.12:0);
+ }
  if(gameOver){renderer.render(scene,camera);return;}
  const forward=(keys.KeyW||keys.ArrowUp?-1:0)+(keys.KeyS||keys.ArrowDown?1:0)+joyVec.y;
  const side=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+joyVec.x;
