@@ -48,7 +48,45 @@ function building(x,z,w=6,d=5){
  roof.rotation.y=Math.PI/4; roof.position.y=4.2; roof.castShadow=true; group.add(roof);
  group.position.set(x,0,z);scene.add(group);
 }
+
 building(-13,-12,7,6);building(14,-17,8,6);building(-17,16,6,7);building(18,15,7,7);
+// Three original arena landmarks make the selected map readable at a glance.
+const roadMat=new THREE.MeshStandardMaterial({color:mapKey==="sunfall"?0x665746:0x343d40,roughness:1});
+const road=new THREE.Mesh(new THREE.PlaneGeometry(82,6),roadMat);
+road.rotation.x=-Math.PI/2;road.position.set(0,.025,4);road.receiveShadow=true;scene.add(road);
+const stripeMat=new THREE.MeshBasicMaterial({color:mapKey==="shadowland"?0x8a8790:0xe0d2a0});
+for(let x=-38;x<40;x+=8){
+ const stripe=new THREE.Mesh(new THREE.PlaneGeometry(3,.13),stripeMat);
+ stripe.rotation.x=-Math.PI/2;stripe.position.set(x,.045,4);scene.add(stripe);
+}
+function arenaBox(x,y,z,w,h,d,color){
+ const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color,roughness:.85}));
+ mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;scene.add(mesh);return mesh;
+}
+function arenaCylinder(x,y,z,r1,r2,h,color,segments=8){
+ const mesh=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,segments),new THREE.MeshStandardMaterial({color,metalness:.25,roughness:.65}));
+ mesh.position.set(x,y,z);mesh.castShadow=true;scene.add(mesh);return mesh;
+}
+if(mapKey==="lion_island"){
+ // Coastal beacon and palm-side supply pier.
+ arenaCylinder(-31,5,-29,.7,1.15,10,0xe2d8bd,10);
+ arenaCylinder(-31,10.2,-29,.95,.95,.65,0xe56d43,10);
+ arenaBox(-25,.35,-29,13,.5,4,0x765d43);
+ for(let x=-30;x<=-20;x+=2)arenaBox(x,.9,-31,.16,1.2,.16,0x453d32);
+}else if(mapKey==="sunfall"){
+ // Desert communications mast with a broad solar canopy.
+ arenaBox(29,3,-28,.55,6,.55,0x50463b);
+ arenaBox(29,6.1,-28,7,.18,3.8,0x3f5360);
+ for(let x=26;x<=32;x+=2)arenaBox(x,6.25,-28,.08,.08,3.4,0x9ab5bd);
+ arenaCylinder(29,7.3,-28,.28,.28,1.8,0xd6a45e,8);
+}else{
+ // Ruined frontier arch, broken into two uneven stone supports.
+ arenaBox(-30,3,-28,2,6,2,0x343641);
+ arenaBox(-24,2.2,-28,2,4.4,2,0x343641);
+ arenaBox(-27,5.5,-28,7,.8,2.1,0x454653).rotation.z=-.08;
+ arenaBox(-27,.55,-28,9,1.1,2.6,0x30333d);
+}
+
 const coverMat=new THREE.MeshStandardMaterial({color:0x596b6e});
 for(let i=0;i<12;i++){
  const box=new THREE.Mesh(new THREE.BoxGeometry(2.6,1.3,1.6),coverMat);
