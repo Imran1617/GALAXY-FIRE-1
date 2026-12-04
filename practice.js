@@ -93,42 +93,44 @@ for(let i=0;i<12;i++){
  box.position.set((Math.random()-.5)*42,.65,(Math.random()-.5)*42);box.castShadow=true;box.receiveShadow=true;scene.add(box);
 }
 const player=new THREE.Group();scene.add(player);
+const operativeRig=new THREE.Group();player.add(operativeRig);
 const armor=new THREE.MeshStandardMaterial({color:0x273d4a,roughness:.65});
 const bright=new THREE.MeshStandardMaterial({color:0x50d9e8,emissive:0x0c4852});
 const skin=new THREE.MeshStandardMaterial({color:0xb98565});
 function part(parent,geo,mat,x,y,z){const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;}
-part(player,new THREE.CapsuleGeometry(.48,.95,5,9),armor,0,1.15,0);
-part(player,new THREE.SphereGeometry(.38,14,12),skin,0,2.12,0);
-part(player,new THREE.SphereGeometry(.41,14,12),armor,0,2.34,0);
-part(player,new THREE.BoxGeometry(.9,.18,.46),bright,0,1.75,-.02);
-part(player,new THREE.BoxGeometry(.62,.55,.52),armor,0,1.32,-.08);
-for(const side of [-1,1]){const arm=part(player,new THREE.CapsuleGeometry(.14,.58,4,7),armor,side*.48,1.52,-.22);arm.rotation.z=side*-.24;}
-const gun=part(player,new THREE.BoxGeometry(.18,.18,1.25),new THREE.MeshStandardMaterial({color:0x1c252c,metalness:.55,roughness:.4}),.42,1.55,-.55);
-const muzzle=new THREE.Mesh(new THREE.SphereGeometry(.13,8,8),new THREE.MeshBasicMaterial({color:0xffd16a}));muzzle.position.set(.42,1.55,-1.22);muzzle.visible=false;player.add(muzzle);
+part(operativeRig,new THREE.CapsuleGeometry(.48,.95,5,9),armor,0,1.15,0);
+part(operativeRig,new THREE.SphereGeometry(.38,14,12),skin,0,2.12,0);
+part(operativeRig,new THREE.SphereGeometry(.41,14,12),armor,0,2.34,0);
+part(operativeRig,new THREE.BoxGeometry(.9,.18,.46),bright,0,1.75,-.02);
+part(operativeRig,new THREE.BoxGeometry(.62,.55,.52),armor,0,1.32,-.08);
+const arms=[];
+for(const side of [-1,1]){const arm=part(operativeRig,new THREE.CapsuleGeometry(.14,.58,4,7),armor,side*.48,1.52,-.22);arm.rotation.z=side*-.24;arms.push({mesh:arm,side});}
+const gun=part(operativeRig,new THREE.BoxGeometry(.18,.18,1.25),new THREE.MeshStandardMaterial({color:0x1c252c,metalness:.55,roughness:.4}),.42,1.55,-.55);
+const muzzle=new THREE.Mesh(new THREE.SphereGeometry(.13,8,8),new THREE.MeshBasicMaterial({color:0xffd16a}));muzzle.position.set(.42,1.55,-1.22);muzzle.visible=false;operativeRig.add(muzzle);
 const legs=[];
-for(const x of [-.22,.22]){const leg=part(player,new THREE.CapsuleGeometry(.17,.65,4,7),armor,x,.48,0);legs.push(leg);}
+for(const x of [-.22,.22]){const leg=part(operativeRig,new THREE.CapsuleGeometry(.17,.65,4,7),armor,x,.48,0);legs.push(leg);}
 
 // Original operative field kit: helmet visor, chest rig, shoulder armor, pack and boots.
 const darkGear=new THREE.MeshStandardMaterial({color:0x17242d,roughness:.82});
 const alloy=new THREE.MeshStandardMaterial({color:0x647b83,metalness:.48,roughness:.42});
 const visor=new THREE.MeshStandardMaterial({color:0x102c3a,metalness:.72,roughness:.18,emissive:0x071b25});
-part(player,new THREE.BoxGeometry(.34,.13,.16),darkGear,0,2.49,-.03);
-part(player,new THREE.BoxGeometry(.54,.16,.14),visor,0,2.29,-.34);
-part(player,new THREE.BoxGeometry(.55,.48,.28),darkGear,0,1.55,.31);
-part(player,new THREE.BoxGeometry(.58,.16,.12),alloy,0,1.88,-.27);
+part(operativeRig,new THREE.BoxGeometry(.34,.13,.16),darkGear,0,2.49,-.03);
+part(operativeRig,new THREE.BoxGeometry(.54,.16,.14),visor,0,2.29,-.34);
+part(operativeRig,new THREE.BoxGeometry(.55,.48,.28),darkGear,0,1.55,.31);
+part(operativeRig,new THREE.BoxGeometry(.58,.16,.12),alloy,0,1.88,-.27);
 for(const side of [-1,1]){
- const shoulder=part(player,new THREE.SphereGeometry(.22,10,8),alloy,side*.53,1.78,-.08);
+ const shoulder=part(operativeRig,new THREE.SphereGeometry(.22,10,8),alloy,side*.53,1.78,-.08);
  shoulder.scale.set(1,.72,1.15);
- part(player,new THREE.BoxGeometry(.16,.23,.12),darkGear,side*.2,1.53,-.31);
- const knee=part(player,new THREE.BoxGeometry(.28,.2,.22),alloy,side*.22,.54,-.12);
+ part(operativeRig,new THREE.BoxGeometry(.16,.23,.12),darkGear,side*.2,1.53,-.31);
+ const knee=part(operativeRig,new THREE.BoxGeometry(.28,.2,.22),alloy,side*.22,.54,-.12);
  knee.rotation.x=-.12;
- part(player,new THREE.BoxGeometry(.29,.16,.42),darkGear,side*.22,.13,-.02);
+ part(operativeRig,new THREE.BoxGeometry(.29,.16,.42),darkGear,side*.22,.13,-.02);
 }
-for(let i=0;i<3;i++)part(player,new THREE.BoxGeometry(.12,.18,.09),alloy,-.17+i*.17,1.68,-.36);
-part(player,new THREE.BoxGeometry(.14,.32,.12),darkGear,.58,1.24,.02);
-const barrel=part(player,new THREE.CylinderGeometry(.045,.055,.58,8),alloy,.42,1.57,-1.38);
+for(let i=0;i<3;i++)part(operativeRig,new THREE.BoxGeometry(.12,.18,.09),alloy,-.17+i*.17,1.68,-.36);
+part(operativeRig,new THREE.BoxGeometry(.14,.32,.12),darkGear,.58,1.24,.02);
+const barrel=part(operativeRig,new THREE.CylinderGeometry(.045,.055,.58,8),alloy,.42,1.57,-1.38);
 barrel.rotation.x=Math.PI/2;
-part(player,new THREE.BoxGeometry(.22,.24,.34),darkGear,.42,1.55,-.15);
+part(operativeRig,new THREE.BoxGeometry(.22,.24,.34),darkGear,.42,1.55,-.15);
 // Low rocks and broken concrete give each arena cover silhouettes.
 const rockMat=new THREE.MeshStandardMaterial({color:mapKey==="sunfall"?0x80694d:0x515b59,roughness:1});
 for(let i=0;i<22;i++){
@@ -194,7 +196,7 @@ function shoot(){
  const dir=new THREE.Vector3(0,0,-1).applyEuler(new THREE.Euler(pitch,yaw,0,"YXZ"));
  const origin=new THREE.Vector3().copy(player.position).add(new THREE.Vector3(0,1.65,0));
  raycaster.set(origin,dir);
- muzzle.visible=true;setTimeout(()=>{muzzle.visible=false;},65);
+ muzzle.visible=true;gun.position.z=-.72;setTimeout(()=>{muzzle.visible=false;},65);
  const targets=bots.filter(b=>b.userData.alive);
  const hit=raycaster.intersectObjects(targets,true)[0];
  const tracerEnd=hit?hit.point:origin.clone().addScaledVector(dir,48);
@@ -243,10 +245,13 @@ canvas.addEventListener("pointerdown",e=>{lookPointer=e.pointerId;lastX=e.client
 canvas.addEventListener("pointermove",e=>{if(lookPointer!==e.pointerId)return;yaw-=(e.clientX-lastX)*.004;pitch=Math.max(-.35,Math.min(.6,pitch+(e.clientY-lastY)*.003));lastX=e.clientX;lastY=e.clientY;});
 canvas.addEventListener("pointerup",e=>{if(e.pointerId===lookPointer)lookPointer=null;});
 const clock=new THREE.Clock();
+let locomotionPhase=0,rigRecoil=0;
 function animate(){
  requestAnimationFrame(animate);
  const dt=Math.min(clock.getDelta(),.04);fireCooldown=Math.max(0,fireCooldown-dt);
  if(fireHeld&&fireCooldown<=0)shoot();
+ rigRecoil=Math.max(0,rigRecoil-dt*5.5);
+ gun.position.z=THREE.MathUtils.lerp(gun.position.z,-.55,.22);
  if(gameOver){renderer.render(scene,camera);return;}
  const forward=(keys.KeyW||keys.ArrowUp?-1:0)+(keys.KeyS||keys.ArrowDown?1:0)+joyVec.y;
  const side=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+joyVec.x;
@@ -258,7 +263,14 @@ function animate(){
  player.position.x=THREE.MathUtils.clamp(player.position.x,-48,48);
  player.position.z=THREE.MathUtils.clamp(player.position.z,-48,48);
  player.rotation.y=yaw;
- legs.forEach((l,i)=>{l.rotation.x=move.length()>.1?Math.sin(performance.now()*.012+i*Math.PI)*.55:0;});
+ locomotionPhase+=dt*(crouching?7:((keys.ShiftLeft||sprinting)?13:9));
+ const moving=move.length()>.08;
+ const stride=moving?Math.sin(locomotionPhase):0;
+ legs.forEach((l,i)=>{l.rotation.x=moving?stride*(crouching?.28:.55)*(i===0?1:-1):THREE.MathUtils.lerp(l.rotation.x,0,.18);});
+ arms.forEach(({mesh,side})=>{mesh.rotation.x=THREE.MathUtils.lerp(mesh.rotation.x,moving?Math.sin(locomotionPhase+Math.PI)*(crouching?.12:.18):0,.16);mesh.rotation.z=side*-.24;});
+ operativeRig.position.y=(moving?Math.abs(Math.sin(locomotionPhase*2))*.045:Math.sin(performance.now()*.0018)*.018)-(crouching?.28:0);
+ operativeRig.rotation.z=THREE.MathUtils.lerp(operativeRig.rotation.z,moving?-side*.035:0,.12);
+ operativeRig.rotation.x=THREE.MathUtils.lerp(operativeRig.rotation.x,aiming?-.025:0,.12);
  bots.forEach(bot=>{
   if(!bot.userData.alive)return;
   const dx=player.position.x-bot.position.x,dz=player.position.z-bot.position.z,dist=Math.hypot(dx,dz);
