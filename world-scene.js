@@ -126,7 +126,104 @@ if (host && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
   beacon.position.set(8.2, -0.8, -7);
   scene.add(beacon);
 
-  const particles = new THREE.BufferGeometry();
+
+  // Original GALAXY FIRE 1 field operative — procedural, articulated hero mesh.
+  const operative = new THREE.Group();
+  operative.position.set(0, -0.15, 6.1);
+  operative.scale.setScalar(1.18);
+  scene.add(operative);
+  const armor = mat(0x273744, 0.48, 0.58);
+  const armorDark = mat(0x101d28, 0.52, 0.5);
+  const fabric = mat(0x394a50, 0.95, 0.02);
+  const trim = mat(0xb58b49, 0.42, 0.65);
+  const cyan = new THREE.MeshStandardMaterial({color:0x43d9ee, emissive:0x0c8198, emissiveIntensity:1.4, metalness:0.5, roughness:0.28});
+  const visor = new THREE.MeshStandardMaterial({color:0x07121b, metalness:0.9, roughness:0.12, emissive:0x092b38, emissiveIntensity:0.5});
+  const rubber = mat(0x10171b, 0.96, 0.02);
+  const skin = mat(0x8b684e, 0.9, 0);
+  const gold = mat(0xd2a34e, 0.42, 0.7);
+  const add = (parent, geometry, material, p, s, rot) => {
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.position.set(...p);
+    if (s) mesh.scale.set(...s);
+    if (rot) mesh.rotation.set(...rot);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    parent.add(mesh);
+    return mesh;
+  };
+  const capsule = (r, len, material, p, s) => add(operative, new THREE.CapsuleGeometry(r, len, 5, 10), material, p, s);
+  // Boots and segmented legs.
+  const leftLeg = new THREE.Group(); leftLeg.position.set(-0.34, 1.38, 0); operative.add(leftLeg);
+  const rightLeg = new THREE.Group(); rightLeg.position.set(0.34, 1.38, 0); operative.add(rightLeg);
+  for (const [leg, side] of [[leftLeg,-1],[rightLeg,1]]) {
+    add(leg,new THREE.CapsuleGeometry(0.245,0.78,5,10),fabric,[0,-0.45,0],[1,1,1]);
+    add(leg,new THREE.CapsuleGeometry(0.19,0.48,4,10),armor,[0,-0.95,0.015]);
+    add(leg,new THREE.BoxGeometry(0.48,0.25,0.78),rubber,[0,-1.32,0.16]);
+    add(leg,new THREE.BoxGeometry(0.46,0.12,0.82),armorDark,[0,-1.43,0.14]);
+    add(leg,new THREE.SphereGeometry(0.28,12,10),armor,[0,-0.72,0.22],[1,0.72,0.45]);
+    add(leg,new THREE.BoxGeometry(0.43,0.12,0.12),trim,[0,-0.73,0.43]);
+    add(leg,new THREE.BoxGeometry(0.16,0.34,0.18),armorDark,[side*0.17,-0.32,0.18]);
+  }
+  // Pelvis, belt, thigh pouches and armored torso.
+  add(operative,new THREE.CapsuleGeometry(0.48,0.38,5,12),fabric,[0,1.55,0]);
+  add(operative,new THREE.BoxGeometry(1.05,0.18,0.66),armorDark,[0,1.63,0.04]);
+  add(operative,new THREE.BoxGeometry(1.16,0.12,0.72),trim,[0,1.72,0.04]);
+  for (const x of [-0.58,0.58]) {
+    add(operative,new THREE.BoxGeometry(0.3,0.46,0.32),armorDark,[x,1.55,0.12]);
+    add(operative,new THREE.BoxGeometry(0.24,0.28,0.34),fabric,[x,1.55,0.3]);
+    add(operative,new THREE.BoxGeometry(0.18,0.06,0.04),gold,[x,1.73,0.48]);
+  }
+  capsule(0.56,1.0, fabric,[0,2.55,0]);
+  add(operative,new THREE.BoxGeometry(1.24,1.22,0.48),armor,[0,2.58,0.22],[1,1,0.72]);
+  add(operative,new THREE.BoxGeometry(0.98,0.68,0.16),armorDark,[0,2.72,0.42]);
+  add(operative,new THREE.BoxGeometry(0.82,0.11,0.08),trim,[0,3.08,0.52]);
+  add(operative,new THREE.BoxGeometry(0.72,0.42,0.1),fabric,[0,2.49,0.51]);
+  // Chest rig, radio, ammo magazines and luminous unit insignia.
+  for (let i=0;i<3;i++) {
+    add(operative,new THREE.BoxGeometry(0.18,0.34,0.14),armorDark,[-0.34+i*0.34,2.63,0.57]);
+    add(operative,new THREE.BoxGeometry(0.1,0.06,0.04),gold,[-0.34+i*0.34,2.76,0.66]);
+  }
+  add(operative,new THREE.BoxGeometry(0.2,0.32,0.12),armorDark,[0.46,2.96,0.48]);
+  add(operative,new THREE.BoxGeometry(0.12,0.08,0.04),cyan,[0.46,3.02,0.56]);
+  add(operative,new THREE.CircleGeometry(0.13,6),gold,[0,2.37,0.58],[1,1,1]);
+  add(operative,new THREE.CircleGeometry(0.075,6),cyan,[0,2.37,0.595],[1,1,1]);
+  // Backpack and shoulder armor.
+  add(operative,new THREE.BoxGeometry(0.72,0.96,0.38),armorDark,[0,2.7,-0.39]);
+  add(operative,new THREE.BoxGeometry(0.55,0.5,0.18),armor,[0,2.78,-0.62]);
+  add(operative,new THREE.CylinderGeometry(0.1,0.1,0.76,8),trim,[0.52,2.95,-0.4],[1,1,1],[0,0,Math.PI/2]);
+  // Head, neck, helmet shell, brow, face shield and respirator.
+  add(operative,new THREE.CylinderGeometry(0.18,0.2,0.3,10),rubber,[0,3.35,0.02]);
+  add(operative,new THREE.SphereGeometry(0.39,16,14),skin,[0,3.78,0.05],[0.9,1.05,0.82]);
+  add(operative,new THREE.SphereGeometry(0.44,16,12),armorDark,[0,3.96,0.02],[1.12,0.82,1.02]);
+  add(operative,new THREE.BoxGeometry(0.78,0.16,0.7),armor,[0,4.12,0.03]);
+  add(operative,new THREE.BoxGeometry(0.68,0.24,0.1),visor,[0,3.86,0.39]);
+  add(operative,new THREE.BoxGeometry(0.56,0.1,0.08),cyan,[0,3.86,0.45]);
+  add(operative,new THREE.BoxGeometry(0.38,0.2,0.2),rubber,[0,3.59,0.35]);
+  add(operative,new THREE.BoxGeometry(0.12,0.12,0.08),trim,[-0.17,3.59,0.46]);
+  add(operative,new THREE.BoxGeometry(0.12,0.12,0.08),trim,[0.17,3.59,0.46]);
+  // Shoulder and arm assemblies with independent idle sway.
+  const leftArm = new THREE.Group(); leftArm.position.set(-0.78,3.03,0.03); operative.add(leftArm);
+  const rightArm = new THREE.Group(); rightArm.position.set(0.78,3.03,0.03); operative.add(rightArm);
+  for (const [arm,side] of [[leftArm,-1],[rightArm,1]]) {
+    add(arm,new THREE.SphereGeometry(0.32,12,10),armor,[0,0,0],[1,1,0.92]);
+    add(arm,new THREE.CapsuleGeometry(0.2,0.55,5,9),fabric,[side*0.02,-0.48,0.02]);
+    add(arm,new THREE.BoxGeometry(0.44,0.3,0.38),armor,[side*0.02,-0.14,0.08]);
+    add(arm,new THREE.BoxGeometry(0.3,0.34,0.28),armorDark,[side*0.02,-0.87,0.08]);
+    add(arm,new THREE.CapsuleGeometry(0.17,0.28,4,8),rubber,[side*0.02,-1.08,0.11]);
+    add(arm,new THREE.BoxGeometry(0.16,0.13,0.1),cyan,[side*0.02,-0.44,0.23]);
+  }
+  // Original compact carbine held across the chest (visual prop, not functional weapon code).
+  const rifle = new THREE.Group(); rifle.position.set(0.48,2.47,0.78); rifle.rotation.z=-0.18; rifle.rotation.y=-0.12; operative.add(rifle);
+  add(rifle,new THREE.BoxGeometry(1.38,0.16,0.18),armorDark,[0.16,0,0]);
+  add(rifle,new THREE.BoxGeometry(0.58,0.22,0.22),armor,[0.05,0.02,0.02]);
+  add(rifle,new THREE.CylinderGeometry(0.045,0.045,0.92,8),rubber,[0.9,0,0],[1,1,1],[0,0,Math.PI/2]);
+  add(rifle,new THREE.BoxGeometry(0.2,0.36,0.14),armorDark,[-0.2,-0.2,0]);
+  add(rifle,new THREE.BoxGeometry(0.24,0.28,0.2),fabric,[-0.45,0.02,0]);
+  add(rifle,new THREE.BoxGeometry(0.28,0.08,0.14),cyan,[0.1,0.14,0.02]);
+  // Shoulder-mounted squad beacon.
+  add(operative,new THREE.CylinderGeometry(0.11,0.11,0.3,8),armorDark,[-0.83,3.16,-0.02]);
+  add(operative,new THREE.SphereGeometry(0.1,10,8),cyan,[-0.83,3.34,-0.02]);
+\n  const particles = new THREE.BufferGeometry();
   const points = new Float32Array(420 * 3);
   for (let i = 0; i < 420; i++) {
     points[i * 3] = (Math.random() - 0.5) * 48;
@@ -148,7 +245,7 @@ if (host && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
   resize.observe(host);
   const tick = () => {
     frame += 0.0035;
-    ring.rotation.z = frame * 0.65;
+    operative.rotation.y = Math.sin(frame * 0.7) * 0.08;\n    leftArm.rotation.x = Math.sin(frame * 1.5) * 0.025;\n    rightArm.rotation.x = -0.10 + Math.sin(frame * 1.5 + 0.8) * 0.025;\n    leftLeg.rotation.x = Math.sin(frame * 1.1) * 0.012;\n    rightLeg.rotation.x = -Math.sin(frame * 1.1) * 0.012;\n    ring.rotation.z = frame * 0.65;
     ring2.rotation.z = -frame * 0.42;
     beacon.rotation.y += 0.002;
     dust.rotation.y = frame * 0.12;
