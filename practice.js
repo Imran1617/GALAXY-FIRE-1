@@ -161,7 +161,7 @@ for(let i=0;i<(modeKey === "clash_squad" ? 4 : 8);i++){
  part(bot,new THREE.SphereGeometry(.34,12,10),skin,0,1.95,0);
  part(bot,new THREE.BoxGeometry(.72,.16,.3),new THREE.MeshStandardMaterial({color:0xe6a44d}),0,1.58,0);
  const botArms=[],botLegs=[];
- for(const side of [-1,1){
+ for(const side of [-1,1]){
   const arm=part(bot,new THREE.CapsuleGeometry(.12,.48,4,7),botMat,side*.43,1.28,-.05);
   arm.rotation.z=side*-.2;botArms.push({mesh:arm,side});
   botLegs.push(part(bot,new THREE.CapsuleGeometry(.14,.58,4,7),botMat,side*.2,.43,0));
