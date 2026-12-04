@@ -260,7 +260,8 @@ for(let i=0;i<(modeKey === "clash_squad" ? 4 : 8);i++){
  if(i<indoorSpawns.length){bot.position.set(indoorSpawns[i][0]+(Math.random()-.5)*1.4,0,indoorSpawns[i][1]+(Math.random()-.5)*1.5);}
  else{bot.position.set((Math.random()-.5)*34,0,-12-Math.random()*26);}
  const bar=makeHealthBar();
- bot.userData={hp:100,alive:true,phase:Math.random()*6,healthBar:bar,arms:botArms,legs:botLegs,attackCooldown:1+Math.random()*2,attackWindup:0,strafe:Math.random()<.5?-1:1,botIndex:i,coverTarget:null,coverTimer:0};
+ const squadRoles=["POINTMAN","FLANKER","SUPPORT","MARKSMAN"];
+bot.userData={hp:100,alive:true,phase:Math.random()*6,healthBar:bar,arms:botArms,legs:botLegs,attackCooldown:1+Math.random()*2,attackWindup:0,strafe:Math.random()<.5?-1:1,botIndex:i,role:squadRoles[i%4],coverTarget:null,coverTimer:0,retreating:false};
  bots.push(bot);
 }
 const audioState={context:null,master:null,music:null,sfx:null,muted:false,started:false,stepClock:0};
@@ -418,14 +419,16 @@ const tacticalCoverSpots=buildingEntrances.flatMap(entry=>[
  new THREE.Vector3(entry.x,0,entry.frontZ+1.05),
  new THREE.Vector3(entry.x,0,entry.insideBack-1.05)
 ]);
-const squadState={alerted:false,phase:"PATROL",phaseTimer:0,scanClock:0,lostTimer:0,lastKnown:new THREE.Vector3(),flankSide:1,calloutClock:0};
+const squadState={alerted:false,phase:"PATROL",phaseTimer:0,scanClock:0,lostTimer:0,lastKnown:new THREE.Vector3(),flankSide:1,calloutClock:0,retreating:false,radioClock:0,retreatPoint:null};
 function squadCallout(text){
- const label=$("#squadStatus");if(label)label.textContent="SQUAD: "+text;
- if(typeof speechSynthesis!=="undefined"&&audioState.context){
-  try{speechSynthesis.cancel();const line=new SpeechSynthesisUtterance(text);line.rate=1.18;line.pitch=.78;line.volume=.42;speechSynthesis.speak(line);}catch(e){}
- }
- tone(460,.075,"square",.045);tone(680,.09,"triangle",.04,.09);
+ const label=$("#squadStatus");if(label)label.textContent="RADIO: "+text;
+ if(!audioState.muted&&typeof speechSynthesis!=="undefined"&&audioState.context){try{const line=new SpeechSynthesisUtterance(text);line.rate=1.12;line.pitch=.76;line.volume=.36;speechSynthesis.speak(line);}catch(e){}}
+ if(!audioState.muted){tone(460,.075,"square",.045);tone(680,.09,"triangle",.04,.09);}
 }
+function squadAliveCount(){return bots.filter(bot=>bot.userData.alive).length;}
+function squadAverageHealth(){const alive=bots.filter(bot=>bot.userData.alive);return alive.length?alive.reduce((sum,bot)=>sum+bot.userData.hp,0)/alive.length:0;}
+function beginTacticalRetreat(){if(squadState.retreating)return;squadState.retreating=true;squadState.phase="RETREAT";squadState.phaseTimer=7;const away=new THREE.Vector3(0,0,0).sub(squadState.lastKnown);if(away.lengthSq()<.01)away.set(0,0,1);away.normalize();squadState.retreatPoint=squadState.lastKnown.clone().addScaledVector(away,15);squadCallout("Taking fire! Fall back to cover!");}
+function endTacticalRetreat(){squadState.retreating=false;squadState.retreatPoint=null;squadCallout("Regroup! Re-form the squad!");}
 function createAlertPulse(bot){
  const ring=new THREE.Mesh(new THREE.TorusGeometry(.48,.055,6,24),new THREE.MeshBasicMaterial({color:0xff554a,transparent:true,opacity:.9}));
  ring.rotation.x=Math.PI/2;ring.position.set(bot.position.x,.12,bot.position.z);scene.add(ring);
@@ -458,7 +461,11 @@ function updateSquadCommander(dt){
   }
  }else if(squadState.alerted)squadState.lostTimer+=squadState.scanClock;
  if(!squadState.alerted)return;
- squadState.phaseTimer-=squadState.scanClock;
+ const alive=squadAliveCount(),avgHp=squadAverageHealth();
+ if(!squadState.retreating&&alive>0&&alive<=Math.ceil(bots.length*.5)&&avgHp<62)beginTacticalRetreat();
+ if(squadState.retreating){squadState.phaseTimer-=squadState.scanClock;if(squadState.phaseTimer<=0||squadState.lostTimer>=5)endTacticalRetreat();return;}
+ squadState.phaseTimer-=squadState.scanClock;squadState.radioClock-=squadState.scanClock;
+ if(squadState.radioClock<=0){const member=bots.find(bot=>bot.userData.alive);if(member){const lines={POINTMAN:"Point man, enemy contact ahead!",FLANKER:"Flanker moving to the side!",SUPPORT:"Support holding the line!",MARKSMAN:"Marksman, target in sight!"};squadCallout(lines[member.userData.role]);squadState.radioClock=8;}}
  if(squadState.phaseTimer<=0){
   if(squadState.phase==="CONTACT")setSquadPhase("FLANK",3.8);
   else if(squadState.phase==="FLANK")setSquadPhase("PUSH",4.6);
@@ -483,12 +490,16 @@ function getTacticalTarget(bot,playerTarget,playerDist,hasLOS){
   data.coverTarget=null;
  }
  const known=squadState.alerted?squadState.lastKnown:playerTarget;
+ if(squadState.retreating&&squadState.retreatPoint){const slot=(data.botIndex%4)-1.5;const tangentAway=new THREE.Vector3(-(known.z-bot.position.z),0,known.x-bot.position.x).normalize();return squadState.retreatPoint.clone().addScaledVector(tangentAway,slot*2.2);}
  const radial=new THREE.Vector3(bot.position.x-known.x,0,bot.position.z-known.z);
  if(radial.lengthSq()<.01)radial.set(0,0,1);
  radial.normalize();
  const tangent=new THREE.Vector3(-radial.z,0,radial.x);
  const index=data.botIndex||0;
  if(squadState.alerted){
+  if(data.role==="FLANKER"&&squadState.phase==="FLANK"){const side=index%2===0?squadState.flankSide:-squadState.flankSide;return known.clone().addScaledVector(tangent,side*10).addScaledVector(radial,1);}
+  if(data.role==="MARKSMAN"&&squadState.phase!=="PUSH")return known.clone().addScaledVector(radial,11).addScaledVector(tangent,(index%2?1:-1)*3);
+  if(data.role==="SUPPORT"&&squadState.phase==="PUSH")return known.clone().addScaledVector(radial,5).addScaledVector(tangent,-squadState.flankSide*4);
   if(squadState.phase==="CONTACT"){
    const slot=index%4;
    return known.clone().addScaledVector(tangent,(slot-1.5)*2.5).addScaledVector(radial,5.5+(slot%2));
@@ -684,8 +695,8 @@ function animate(){
     const flash=$("#message");flash.textContent="UNDER FIRE — TAKE COVER";
     if(health===0)finishMatch("OPERATIVE DOWN — RESTART TO TRY AGAIN");
    }
-  }else if(playerDist<22&&hasLineOfSight&&data.attackCooldown<=0){
-   data.attackWindup=.62;data.attackCooldown=2.1+Math.random()*.9;
+  }else if(!squadState.retreating&&playerDist<(data.role==="MARKSMAN"?30:22)&&hasLineOfSight&&data.attackCooldown<=0){
+   data.attackWindup=data.role==="MARKSMAN"?.82:.62;data.attackCooldown=(data.role==="SUPPORT"?1.65:data.role==="MARKSMAN"?2.8:2.1)+Math.random()*.9;
   }
  });
  for(let i=loot.length-1;i>=0;i--){
