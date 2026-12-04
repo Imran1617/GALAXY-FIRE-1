@@ -170,7 +170,7 @@ if (host && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
     activeOperativeAction?.fadeOut(0.18);
     activeOperativeAction = next;
   });
-  operativeLoader.load("./assets/galaxy_fire_operative_rigged_001.glb", (gltf) => {
+  const onOperativeLoaded = (gltf) => {
     const model = gltf.scene;
     const bounds = new THREE.Box3().setFromObject(model);
     const size = bounds.getSize(new THREE.Vector3());
@@ -189,9 +189,28 @@ if (host && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
     window.dispatchEvent(new CustomEvent("gf1-operative-glb-loaded", {
       detail: { animations: Object.keys(operativeActions), skeleton: model.getObjectByProperty("type", "SkinnedMesh")?.skeleton?.bones?.length || 0 }
     }));
-  }, undefined, (error) => {
-    console.warn("GALAXY FIRE 1 rigged GLB not found; using procedural fallback.", error);
-  });
+  };
+  const loadOperativeAsset = async () => {
+    try {
+      const response = await fetch("./assets/galaxy_fire_operative_rigged_001.glb.gz", { cache: "no-store" });
+      if (!response.ok) throw new Error("Compressed operative asset is not available");
+      if (typeof DecompressionStream === "undefined") throw new Error("Gzip decompression is not supported in this browser");
+      const compressed = await response.arrayBuffer();
+      const stream = new Blob([compressed]).stream().pipeThrough(new DecompressionStream("gzip"));
+      const glb = await new Response(stream).arrayBuffer();
+      operativeLoader.parse(glb, "./assets/", onOperativeLoaded, (error) => {
+        console.warn("GALAXY FIRE 1 compressed operative could not be parsed; trying raw GLB.", error);
+        operativeLoader.load("./assets/galaxy_fire_operative_rigged_001.glb", onOperativeLoaded, undefined, (rawError) => {
+          console.warn("GALAXY FIRE 1 rigged GLB not found; using procedural fallback.", rawError);
+        });
+      });
+    } catch (error) {
+      operativeLoader.load("./assets/galaxy_fire_operative_rigged_001.glb", onOperativeLoaded, undefined, (rawError) => {
+        console.warn("GALAXY FIRE 1 rigged GLB not found; using procedural fallback.", rawError || error);
+      });
+    }
+  };
+  loadOperativeAsset();
   const armor = mat(0x273744, 0.48, 0.58);
   const armorDark = mat(0x101d28, 0.52, 0.5);
   const fabric = mat(0x394a50, 0.95, 0.02);
