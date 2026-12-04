@@ -40,6 +40,8 @@ for(let i=0;i<36;i++){
  const crown=new THREE.Mesh(new THREE.ConeGeometry(1.35,3.2,7),accentMat);
  crown.position.set(x,3.4,z); crown.castShadow=true; scene.add(crown);
 }
+const buildingColliders=[];
+const buildingEntrances=[];
 function building(x,z,w=6,d=5){
  const group=new THREE.Group();
  const wallMat=new THREE.MeshStandardMaterial({color:theme.hut,roughness:.92});
@@ -50,11 +52,15 @@ function building(x,z,w=6,d=5){
  floor.position.y=.08;floor.receiveShadow=true;group.add(floor);
  const backWall=new THREE.Mesh(new THREE.BoxGeometry(w,wallH,wallT),wallMat);
  backWall.position.set(0,wallH/2,-d/2+wallT/2);group.add(backWall);
+ buildingColliders.push({minX:x-w/2,maxX:x+w/2,minZ:z-d/2-wallT/2,maxZ:z-d/2+wallT/2});
  for(const side of [-1,1]){
   const sideWall=new THREE.Mesh(new THREE.BoxGeometry(wallT,wallH,d),wallMat);
   sideWall.position.set(side*(w/2-wallT/2),wallH/2,0);group.add(sideWall);
+  buildingColliders.push({minX:x+side*(w/2-wallT/2)-wallT/2,maxX:x+side*(w/2-wallT/2)+wallT/2,minZ:z-d/2,maxZ:z+d/2});
   const frontWing=new THREE.Mesh(new THREE.BoxGeometry((w-1.25)/2,wallH,wallT),wallMat);
   frontWing.position.set(side*(w+1.25)/4,wallH/2,frontZ);group.add(frontWing);
+  const wingWidth=(w-1.25)/2;
+  buildingColliders.push({minX:x+side*(w+1.25)/4-wingWidth/2,maxX:x+side*(w+1.25)/4+wingWidth/2,minZ:z+frontZ-wallT/2,maxZ:z+frontZ+wallT/2});
  }
  const lintel=new THREE.Mesh(new THREE.BoxGeometry(1.25,.48,wallT),wallMat);
  lintel.position.set(0,wallH-.24,frontZ);group.add(lintel);
@@ -62,10 +68,17 @@ function building(x,z,w=6,d=5){
  group.children.forEach(part=>{if(part.isMesh){part.castShadow=true;part.receiveShadow=true;}});
  const roof=new THREE.Mesh(new THREE.ConeGeometry(Math.max(w,d)*.82,1.8,4),trimMat);
  roof.rotation.y=Math.PI/4; roof.position.y=4.2; roof.castShadow=true; group.add(roof);
+ // Door is shown swung open so the entrance stays genuinely traversable.
  const door=new THREE.Mesh(new THREE.BoxGeometry(1.05,2.15,.12),trimMat);
- door.position.set(0,1.08,d/2+.07);group.add(door);
+ door.position.set(-.92,1.08,d/2-.18);door.rotation.y=-Math.PI/2;group.add(door);
  const doorHandle=new THREE.Mesh(new THREE.SphereGeometry(.07,8,6),new THREE.MeshStandardMaterial({color:0xe4bd72,metalness:.7,roughness:.3}));
- doorHandle.position.set(.34,1.05,d/2+.15);group.add(doorHandle);
+ doorHandle.position.set(-.92,1.05,d/2-.72);group.add(doorHandle);
+ buildingEntrances.push({x,z,halfWidth:.57,frontZ:z+d/2,insideBack:z-d/2,insideHalfWidth:w/2-.5});
+ // Three shallow, traversable steps lead up to the open doorway.
+ for(let step=0;step<3;step++){
+  const rise=(step+1)*.06, tread=new THREE.Mesh(new THREE.BoxGeometry(1.2,.12,.42),trimMat);
+  tread.position.set(0,rise/2,d/2+.84-step*.42);tread.receiveShadow=true;group.add(tread);
+ }
  const glassMat=new THREE.MeshStandardMaterial({color:0x6cb7c7,metalness:.35,roughness:.22,emissive:0x102c35});
  for(const side of [-1,1]){
   const windowMesh=new THREE.Mesh(new THREE.BoxGeometry(1.05,.82,.1),glassMat);
@@ -336,9 +349,25 @@ function animate(){
  const move=new THREE.Vector3(side,0,forward);
  if(move.length()>1)move.normalize();
  move.applyAxisAngle(new THREE.Vector3(0,1,0),yaw);
- player.position.addScaledVector(move,speed*dt);
- player.position.x=THREE.MathUtils.clamp(player.position.x,-48,48);
- player.position.z=THREE.MathUtils.clamp(player.position.z,-48,48);
+ // Resolve movement against building wall AABBs, one axis at a time, so players
+ // can enter through the doorway but cannot walk through solid walls.
+ const oldX=player.position.x,oldZ=player.position.z;
+ player.position.x=THREE.MathUtils.clamp(oldX+move.x*speed*dt,-48,48);
+ for(const wall of buildingColliders){
+  if(player.position.x+.42>wall.minX&&player.position.x-.42<wall.maxX&&oldZ+.42>wall.minZ&&oldZ-.42<wall.maxZ){player.position.x=oldX;break;}
+ }
+ player.position.z=THREE.MathUtils.clamp(oldZ+move.z*speed*dt,-48,48);
+ for(const wall of buildingColliders){
+  if(player.position.x+.42>wall.minX&&player.position.x-.42<wall.maxX&&player.position.z+.42>wall.minZ&&player.position.z-.42<wall.maxZ){player.position.z=oldZ;break;}
+ }
+ // Snap the operative to the shallow entry steps and raised interior floor.
+ let floorY=0;
+ for(const entry of buildingEntrances){
+  const localX=Math.abs(player.position.x-entry.x),frontDelta=player.position.z-entry.frontZ;
+  if(localX<entry.halfWidth&&frontDelta>=-.15&&frontDelta<=1.2){floorY=Math.max(floorY,.18*(1-THREE.MathUtils.clamp(frontDelta,0,1.2)/1.2));}
+  if(localX<entry.insideHalfWidth&&player.position.z<entry.frontZ-.15&&player.position.z>entry.insideBack+.35)floorY=Math.max(floorY,.18);
+ }
+ player.position.y=THREE.MathUtils.lerp(player.position.y,floorY,.55);
  player.rotation.y=yaw;
  locomotionPhase+=dt*(crouching?7:((keys.ShiftLeft||sprinting)?13:9));
  const moving=move.length()>.08;
