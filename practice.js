@@ -42,10 +42,25 @@ for(let i=0;i<36;i++){
 }
 function building(x,z,w=6,d=5){
  const group=new THREE.Group();
- const body=new THREE.Mesh(new THREE.BoxGeometry(w,3.4,d),new THREE.MeshStandardMaterial({color:theme.hut}));
+ const wallMat=new THREE.MeshStandardMaterial({color:theme.hut,roughness:.92});
+ const trimMat=new THREE.MeshStandardMaterial({color:0x343d42,roughness:.8});
+ const body=new THREE.Mesh(new THREE.BoxGeometry(w,3.4,d),wallMat);
  body.position.y=1.7; body.castShadow=true; body.receiveShadow=true; group.add(body);
- const roof=new THREE.Mesh(new THREE.ConeGeometry(Math.max(w,d)*.82,1.8,4),new THREE.MeshStandardMaterial({color:0x343d42}));
+ const roof=new THREE.Mesh(new THREE.ConeGeometry(Math.max(w,d)*.82,1.8,4),trimMat);
  roof.rotation.y=Math.PI/4; roof.position.y=4.2; roof.castShadow=true; group.add(roof);
+ const door=new THREE.Mesh(new THREE.BoxGeometry(1.05,2.15,.12),trimMat);
+ door.position.set(0,1.08,d/2+.07);group.add(door);
+ const doorHandle=new THREE.Mesh(new THREE.SphereGeometry(.07,8,6),new THREE.MeshStandardMaterial({color:0xe4bd72,metalness:.7,roughness:.3}));
+ doorHandle.position.set(.34,1.05,d/2+.15);group.add(doorHandle);
+ const glassMat=new THREE.MeshStandardMaterial({color:0x6cb7c7,metalness:.35,roughness:.22,emissive:0x102c35});
+ for(const side of [-1,1]){
+  const windowMesh=new THREE.Mesh(new THREE.BoxGeometry(1.05,.82,.1),glassMat);
+  windowMesh.position.set(side*w*.29,2.15,d/2+.08);group.add(windowMesh);
+  const sill=new THREE.Mesh(new THREE.BoxGeometry(1.3,.12,.18),trimMat);
+  sill.position.set(side*w*.29,1.7,d/2+.13);group.add(sill);
+ }
+ const awning=new THREE.Mesh(new THREE.BoxGeometry(w*.72,.16,.85),trimMat);
+ awning.position.set(0,3.05,d/2+.4);group.add(awning);
  group.position.set(x,0,z);scene.add(group);
 }
 
@@ -58,6 +73,35 @@ const stripeMat=new THREE.MeshBasicMaterial({color:mapKey==="shadowland"?0x8a879
 for(let x=-38;x<40;x+=8){
  const stripe=new THREE.Mesh(new THREE.PlaneGeometry(3,.13),stripeMat);
  stripe.rotation.x=-Math.PI/2;stripe.position.set(x,.045,4);scene.add(stripe);
+}
+// Small-scale environmental dressing: grass clumps, supply crates and broken barriers.
+const foliageMat=new THREE.MeshStandardMaterial({color:mapKey==="sunfall"?0x9b7845:mapKey==="shadowland"?0x333c39:0x3e7046,roughness:1});
+const crateMat=new THREE.MeshStandardMaterial({color:mapKey==="sunfall"?0x80613d:0x5d624f,roughness:.9});
+const metalMat=new THREE.MeshStandardMaterial({color:0x46545b,metalness:.55,roughness:.55});
+for(let i=0;i<54;i++){
+ const x=(Math.random()-.5)*94,z=(Math.random()-.5)*94;
+ if(Math.hypot(x,z)<12)continue;
+ const bush=new THREE.Mesh(new THREE.DodecahedronGeometry(.35+Math.random()*.42,0),foliageMat);
+ bush.position.set(x,.28,z);bush.scale.y=.55+Math.random()*.6;bush.castShadow=true;scene.add(bush);
+}
+for(const [x,z] of [[-9,-7],[10,-12],[-21,12],[22,12],[-34,5],[34,-5]]){
+ const crate=new THREE.Group();
+ const box=new THREE.Mesh(new THREE.BoxGeometry(1.15,1.05,1.05),crateMat);
+ box.position.y=.55;box.castShadow=true;box.receiveShadow=true;crate.add(box);
+ for(const y of [.18,.9]){
+  const band=new THREE.Mesh(new THREE.BoxGeometry(1.2,.09,1.1),metalMat);band.position.y=y;crate.add(band);
+ }
+ crate.position.set(x,0,z);crate.rotation.y=(x-z)*.07;scene.add(crate);
+}
+for(let side of [-1,1]){
+ for(let n=0;n<7;n++){
+  const post=new THREE.Mesh(new THREE.BoxGeometry(.16,1.05,.16),metalMat);
+  post.position.set(side*(9+n*1.3),.52,-23);post.castShadow=true;scene.add(post);
+  if(n<6){
+   const rail=new THREE.Mesh(new THREE.BoxGeometry(1.3,.12,.12),crateMat);
+   rail.position.set(side*(9+n*1.3+.65),.72,-23);scene.add(rail);
+  }
+ }
 }
 function arenaBox(x,y,z,w,h,d,color){
  const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color,roughness:.85}));
