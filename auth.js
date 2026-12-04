@@ -60,12 +60,18 @@ document.querySelectorAll(".map").forEach((button) => button.addEventListener("c
   state.map = button.dataset.map;
   window.dispatchEvent(new CustomEvent("gf1-map-change", { detail: { map: state.map } }));
 }));
-$("playBtn").addEventListener("click", () => show(
-  "GUEST PRACTICE",
-  state.mode.replace("_", " ").toUpperCase() + " · " +
-  state.map.replace("_", " ").toUpperCase() +
-  ". Guest practice is selected, but the playable match engine and offline bots are not connected yet."
-));
+$("playBtn").addEventListener("click", () => {
+  // Guest access is deliberately local: no email, password, or Supabase account required.
+  state.user = { isGuest: true, user_metadata: { display_name: "Guest Operative" } };
+  $("accountBtn").textContent = "GUEST OPERATIVE";
+  $("accountBtn").title = "Playing without an account";
+  show(
+    "GUEST MODE SELECTED",
+    state.mode.replace("_", " ").toUpperCase() + " · " +
+    state.map.replace("_", " ").toUpperCase() +
+    ". You can enter as a guest without creating an account. The actual playable match world, movement, shooting and bots are still being built."
+  );
+});
 $("loginBtn").addEventListener("click", () => showAuth("login"));
 $("createBtn").addEventListener("click", () => showAuth("signup"));
 $("accountBtn").addEventListener("click", async () => {
