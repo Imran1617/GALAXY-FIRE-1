@@ -249,7 +249,7 @@ aircraftBox(insertionAircraft,.65,.1,4.5,aircraftWingMat,5.8,.18,0);
 for(const z of [-2.9,2.9]){aircraftCylinder(insertionAircraft,.34,.34,2.1,aircraftBodyMat,0,-.12,z);aircraftBox(insertionAircraft,.18,.55,.18,aircraftBodyMat,0,.15,z);}
 for(const z of [-.42,.42]){const glass=aircraftBox(insertionAircraft,.08,.52,.5,aircraftGlassMat,6.48,.25,z);glass.rotation.z=-.18;}
 const tailFin=aircraftBox(insertionAircraft,.22,1.5,1.5,aircraftWingMat,-6.35,.72,0);tailFin.rotation.z=-.12;
-insertionAircraft.position.set(-72,38,-8);
+insertionAircraft.position.set(-72,38,4);
 const parachute=new THREE.Group();parachute.visible=false;player.add(parachute);
 const canopyMat=new THREE.MeshStandardMaterial({color:0xe0a83f,side:THREE.DoubleSide,roughness:.72,metalness:.05});
 const canopy=new THREE.Mesh(new THREE.SphereGeometry(4.8,24,12,0,Math.PI*2,0,Math.PI/2),canopyMat);canopy.position.y=8.3;canopy.scale.set(1,.62,1);canopy.castShadow=true;parachute.add(canopy);
