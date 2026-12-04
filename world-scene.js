@@ -223,7 +223,26 @@ if (host && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
   // Shoulder-mounted squad beacon.
   add(operative,new THREE.CylinderGeometry(0.11,0.11,0.3,8),armorDark,[-0.83,3.16,-0.02]);
   add(operative,new THREE.SphereGeometry(0.1,10,8),cyan,[-0.83,3.34,-0.02]);
-\n  const particles = new THREE.BufferGeometry();
+\n
+  const mapThemes = {
+    lion_island: { fog:0x0b2634, sea:0x0c5063, land:0x314b3d, sand:0x9a8159, glow:0x48dff2, rim:0x36d9ff },
+    sunfall: { fog:0x39251c, sea:0x754b35, land:0x75603f, sand:0xc49b5d, glow:0xffbd68, rim:0xff8b48 },
+    shadowland: { fog:0x17152c, sea:0x252342, land:0x303444, sand:0x665b70, glow:0xa68aff, rim:0x9272ff }
+  };
+  function applyMapTheme(name) {
+    const t = mapThemes[name] || mapThemes.lion_island;
+    scene.fog.color.setHex(t.fog);
+    oceanMat.color.setHex(t.sea);
+    islandMat.color.setHex(t.land);
+    sandMat.color.setHex(t.sand);
+    glowMat.color.setHex(t.glow);
+    rim.color.setHex(t.rim);
+    document.documentElement.dataset.activeMap = name;
+  }
+  window.addEventListener("gf1-map-change", event => applyMapTheme(event.detail?.map));
+  applyMapTheme("lion_island");
+
+  const particles = new THREE.BufferGeometry();
   const points = new Float32Array(420 * 3);
   for (let i = 0; i < 420; i++) {
     points[i * 3] = (Math.random() - 0.5) * 48;
