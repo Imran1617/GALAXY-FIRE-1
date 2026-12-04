@@ -305,6 +305,7 @@ if (host && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
     camera.position.y = 8.2 + Math.sin(frame * 1.4) * 0.18;
     camera.lookAt(0, 2.6, 0);
     renderer.render(scene, camera);
+    host.classList.add("world-ready");
     requestAnimationFrame(tick);
   };
   tick();
