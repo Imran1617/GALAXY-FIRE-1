@@ -69,6 +69,40 @@ const gun=part(player,new THREE.BoxGeometry(.18,.18,1.25),new THREE.MeshStandard
 const muzzle=new THREE.Mesh(new THREE.SphereGeometry(.13,8,8),new THREE.MeshBasicMaterial({color:0xffd16a}));muzzle.position.set(.42,1.55,-1.22);muzzle.visible=false;player.add(muzzle);
 const legs=[];
 for(const x of [-.22,.22]){const leg=part(player,new THREE.CapsuleGeometry(.17,.65,4,7),armor,x,.48,0);legs.push(leg);}
+
+// Original operative field kit: helmet visor, chest rig, shoulder armor, pack and boots.
+const darkGear=new THREE.MeshStandardMaterial({color:0x17242d,roughness:.82});
+const alloy=new THREE.MeshStandardMaterial({color:0x647b83,metalness:.48,roughness:.42});
+const visor=new THREE.MeshStandardMaterial({color:0x102c3a,metalness:.72,roughness:.18,emissive:0x071b25});
+part(player,new THREE.BoxGeometry(.34,.13,.16),darkGear,0,2.49,-.03);
+part(player,new THREE.BoxGeometry(.54,.16,.14),visor,0,2.29,-.34);
+part(player,new THREE.BoxGeometry(.55,.48,.28),darkGear,0,1.55,.31);
+part(player,new THREE.BoxGeometry(.58,.16,.12),alloy,0,1.88,-.27);
+for(const side of [-1,1]){
+ const shoulder=part(player,new THREE.SphereGeometry(.22,10,8),alloy,side*.53,1.78,-.08);
+ shoulder.scale.set(1,.72,1.15);
+ part(player,new THREE.BoxGeometry(.16,.23,.12),darkGear,side*.2,1.53,-.31);
+ const knee=part(player,new THREE.BoxGeometry(.28,.2,.22),alloy,side*.22,.54,-.12);
+ knee.rotation.x=-.12;
+ part(player,new THREE.BoxGeometry(.29,.16,.42),darkGear,side*.22,.13,-.02);
+}
+for(let i=0;i<3;i++)part(player,new THREE.BoxGeometry(.12,.18,.09),alloy,-.17+i*.17,1.68,-.36);
+part(player,new THREE.BoxGeometry(.14,.32,.12),darkGear,.58,1.24,.02);
+const barrel=part(player,new THREE.CylinderGeometry(.045,.055,.58,8),alloy,.42,1.57,-1.38);
+barrel.rotation.x=Math.PI/2;
+part(player,new THREE.BoxGeometry(.22,.24,.34),darkGear,.42,1.55,-.15);
+// Low rocks and broken concrete give each arena cover silhouettes.
+const rockMat=new THREE.MeshStandardMaterial({color:mapKey==="sunfall"?0x80694d:0x515b59,roughness:1});
+for(let i=0;i<22;i++){
+ const x=(Math.random()-.5)*86,z=(Math.random()-.5)*86;
+ if(Math.hypot(x,z)<10)continue;
+ const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(.7+Math.random()*1.1,0),rockMat);
+ rock.position.set(x,.45+Math.random()*.35,z);
+ rock.scale.y=.55+Math.random()*.55;
+ rock.rotation.set(Math.random(),Math.random()*3,Math.random());
+ rock.castShadow=true;rock.receiveShadow=true;scene.add(rock);
+}
+
 player.position.set(0,0,0);
 
 const bots=[];
