@@ -64,6 +64,21 @@ function building(x,z,w=6,d=5){
  }
  const lintel=new THREE.Mesh(new THREE.BoxGeometry(1.25,.48,wallT),wallMat);
  lintel.position.set(0,wallH-.24,frontZ);group.add(lintel);
+ // Interior partition creates two rooms; a central gap keeps them connected.
+ const partitionZ=z;
+ for(const side of [-1,1]){
+  const segmentWidth=(w-1.15)/2;
+  const partition=new THREE.Mesh(new THREE.BoxGeometry(segmentWidth,2.8,.2),wallMat);
+  partition.position.set(x+side*(segmentWidth/2+.575),1.4,partitionZ);scene.add(partition);
+  partition.castShadow=true;partition.receiveShadow=true;
+  buildingColliders.push({minX:x+side*(segmentWidth/2+.575)-segmentWidth/2,maxX:x+side*(segmentWidth/2+.575)+segmentWidth/2,minZ:partitionZ-.1,maxZ:partitionZ+.1});
+ }
+ // Interior wall lamps and a compact storage shelf make rooms readable.
+ const lampMat=new THREE.MeshStandardMaterial({color:0xffd58a,emissive:0x6a4317,roughness:.4});
+ const lamp=new THREE.Mesh(new THREE.BoxGeometry(.55,.12,.16),lampMat);
+ lamp.position.set(x,2.8,z-d/2+.35);scene.add(lamp);
+ const shelf=new THREE.Mesh(new THREE.BoxGeometry(1.35,.85,.38),trimMat);
+ shelf.position.set(x-w*.27,.5,z-d*.24);scene.add(shelf);
  [backWall,...group.children.filter(c=>c.geometry===undefined)].forEach(()=>{});
  group.children.forEach(part=>{if(part.isMesh){part.castShadow=true;part.receiveShadow=true;}});
  const roof=new THREE.Mesh(new THREE.ConeGeometry(Math.max(w,d)*.82,1.8,4),trimMat);
@@ -241,7 +256,9 @@ for(let i=0;i<(modeKey === "clash_squad" ? 4 : 8);i++){
   arm.rotation.z=side*-.2;botArms.push({mesh:arm,side});
   botLegs.push(part(bot,new THREE.CapsuleGeometry(.14,.58,4,7),botMat,side*.2,.43,0));
  }
- bot.position.set((Math.random()-.5)*34,0,-12-Math.random()*26);
+ const indoorSpawns=[[-13,-12],[14,-17],[-17,16],[18,15]];
+ if(i<indoorSpawns.length){bot.position.set(indoorSpawns[i][0]+(Math.random()-.5)*1.4,0,indoorSpawns[i][1]+(Math.random()-.5)*1.5);}
+ else{bot.position.set((Math.random()-.5)*34,0,-12-Math.random()*26);}
  const bar=makeHealthBar();
  bot.userData={hp:100,alive:true,phase:Math.random()*6,healthBar:bar,arms:botArms,legs:botLegs,attackCooldown:1+Math.random()*2,attackWindup:0,strafe:Math.random()<.5?-1:1};
  bots.push(bot);
@@ -257,6 +274,17 @@ const weapons=[
 ];
 let weaponIndex=0,reserve=150,aiming=false,gameOver=false,fireHeld=false,sprinting=false,crouching=false;
 const loot=[];
+function createLoot(x,z,type="ammo"){
+ const color=type==="medkit"?0x48e58e:type==="weapon"?0x62c8f4:0xffc45c;
+ const item=new THREE.Group();
+ const crate=new THREE.Mesh(new THREE.BoxGeometry(.62,.42,.52),new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:.16,metalness:.25,roughness:.55}));
+ crate.position.y=.28;crate.castShadow=true;item.add(crate);
+ const stripe=new THREE.Mesh(new THREE.BoxGeometry(.66,.08,.56),new THREE.MeshStandardMaterial({color:0x17232b,metalness:.35,roughness:.5}));
+ stripe.position.y=.3;item.add(stripe);
+ item.position.set(x,0,z);item.userData={type,baseY:0,phase:Math.random()*6};scene.add(item);loot.push(item);return item;
+}
+// Guaranteed indoor pickups: medkits and ammunition are placed in separate rooms.
+[[-14.6,-13.8,"medkit"],[-11.2,-10.7,"ammo"],[12.4,-18.3,"ammo"],[15.8,-15.5,"medkit"],[-18.3,14.7,"ammo"],[19.3,16.8,"medkit"]].forEach(([x,z,type])=>createLoot(x,z,type));
 
 let yaw=0,pitch=.12,health=100,kills=0,ammo=30,reload=false,fireCooldown=0;
 const keys={};
@@ -294,8 +322,7 @@ function shoot(){
   const crosshair=$("#crosshair");crosshair.style.filter="drop-shadow(0 0 5px #ffcf62)";setTimeout(()=>{crosshair.style.filter="";},110);
   if(obj.userData.hp<=0){
    obj.userData.alive=false;scene.remove(obj);scene.remove(obj.userData.healthBar.group);kills++;updateHud();
-   const drop=new THREE.Mesh(new THREE.BoxGeometry(.7,.45,.7),new THREE.MeshStandardMaterial({color:0x45e0a0,emissive:0x164c30}));
-   drop.position.set(obj.position.x,.25,obj.position.z);scene.add(drop);loot.push(drop);
+   createLoot(obj.position.x,obj.position.z,"ammo");
    if(kills===bots.length)finishMatch("AREA CLEAR — ALL HOSTILES ELIMINATED");
   }
  }
@@ -404,7 +431,16 @@ function animate(){
    data.attackWindup=.48;data.attackCooldown=1.8+Math.random()*.7;
   }
  });
- for(let i=loot.length-1;i>=0;i--){const item=loot[i];if(item.position.distanceTo(player.position)<2){scene.remove(item);loot.splice(i,1);health=Math.min(100,health+20);reserve+=25;$("#message").textContent="SUPPLY COLLECTED +25 AMMO / +20 HP";updateHud();}}
+ for(let i=loot.length-1;i>=0;i--){
+  const item=loot[i];item.position.y=.08+Math.sin(performance.now()*.002+item.userData.phase)*.07;item.rotation.y+=dt*.65;
+  if(item.position.distanceTo(player.position)<2){
+   const type=item.userData.type;scene.remove(item);loot.splice(i,1);
+   if(type==="medkit"){health=Math.min(100,health+35);$("#message").textContent="MEDKIT COLLECTED +35 HP";}
+   else if(type==="weapon"){ammo=Math.min(weapons[weaponIndex].mag,ammo+12);reserve+=30;$("#message").textContent="WEAPON CACHE +12 AMMO / +30 RESERVE";}
+   else{reserve+=35;$("#message").textContent="AMMO COLLECTED +35 RESERVE";}
+   updateHud();
+  }
+ }
  const target=new THREE.Vector3(player.position.x,player.position.y+(crouching?1.25:2.1),player.position.z);
  const distance=aiming?4.8:8;
  const offset=new THREE.Vector3(Math.sin(yaw)*distance,aiming?3.2:4.3+pitch*2,Math.cos(yaw)*distance);
