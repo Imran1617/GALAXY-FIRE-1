@@ -264,6 +264,52 @@ for(let i=0;i<(modeKey === "clash_squad" ? 4 : 8);i++){
  bots.push(bot);
 }
 const raycaster=new THREE.Raycaster();
+// AABB helpers are shared by player movement, enemy navigation and bullet occlusion.
+function blockedByBuilding(origin,target,padding=0){
+ const delta=target.clone().sub(origin),distance=delta.length();
+ if(distance<.001)return false;
+ const ray=new THREE.Ray(origin,delta.normalize());
+ for(const wall of buildingColliders){
+  const box=new THREE.Box3(
+   new THREE.Vector3(wall.minX-padding,0,wall.minZ-padding),
+   new THREE.Vector3(wall.maxX+padding,3.35,wall.maxZ+padding)
+  );
+  const hit=ray.intersectBox(box,new THREE.Vector3());
+  if(hit&&origin.distanceTo(hit)<distance-.22)return true;
+ }
+ return false;
+}
+function moveActorWithCollision(actor,dx,dz,radius=.38){
+ const oldX=actor.position.x,oldZ=actor.position.z;
+ actor.position.x=THREE.MathUtils.clamp(oldX+dx,-48,48);
+ for(const wall of buildingColliders){
+  if(actor.position.x+radius>wall.minX&&actor.position.x-radius<wall.maxX&&oldZ+radius>wall.minZ&&oldZ-radius<wall.maxZ){actor.position.x=oldX;break;}
+ }
+ actor.position.z=THREE.MathUtils.clamp(oldZ+dz,-48,48);
+ for(const wall of buildingColliders){
+  if(actor.position.x+radius>wall.minX&&actor.position.x-radius<wall.maxX&&actor.position.z+radius>wall.minZ&&actor.position.z-radius<wall.maxZ){actor.position.z=oldZ;break;}
+ }
+}
+function getBuildingAt(x,z){
+ return buildingEntrances.find(entry=>Math.abs(x-entry.x)<entry.insideHalfWidth&&z<entry.frontZ-.18&&z>entry.insideBack+.18)||null;
+}
+function getEnemyWaypoint(bot,playerTarget){
+ const from=getBuildingAt(bot.position.x,bot.position.z),to=getBuildingAt(playerTarget.x,playerTarget.z);
+ if(from===to)return playerTarget.clone();
+ const entry=from||to;
+ if(!entry)return playerTarget.clone();
+ // Use the central partition gap, then the front doorway, as a simple indoor nav route.
+ const midZ=entry.z;
+ if(from){
+  if(Math.abs(bot.position.x-entry.x)>.42||Math.abs(bot.position.z-midZ)>.48)return new THREE.Vector3(entry.x,0,midZ);
+  return new THREE.Vector3(entry.x,0,entry.frontZ+1.15);
+ }
+ if(to){
+  if(Math.abs(bot.position.x-entry.x)>.42||Math.abs(bot.position.z-(entry.frontZ+1.15))>.65)return new THREE.Vector3(entry.x,0,entry.frontZ+1.15);
+  return new THREE.Vector3(entry.x,0,midZ);
+ }
+ return playerTarget.clone();
+}
 
 const weapons=[
  {name:"VIPER-7",damage:29,rate:10,mag:30,reload:2.2,reserve:150},
@@ -308,13 +354,17 @@ function shoot(){
  muzzle.visible=true;gun.position.z=-.76;rigRecoil=.12;setTimeout(()=>{muzzle.visible=false;},65);
  const targets=bots.filter(b=>b.userData.alive);
  const hit=raycaster.intersectObjects(targets,true)[0];
- const tracerEnd=hit?hit.point:origin.clone().addScaledVector(dir,48);
- if(hit){impactFlash.position.copy(hit.point);impactFlash.visible=true;impactFlash.scale.setScalar(.65+Math.random()*.5);setTimeout(()=>{impactFlash.visible=false;},85);}
+ // A building wall blocks a shot even when an enemy mesh is behind it.
+ const firstTarget=hit?hit.point:origin.clone().addScaledVector(dir,48);
+ const wallBlocked=blockedByBuilding(origin,firstTarget,.015);
+ const validHit=wallBlocked?null:hit;
+ const tracerEnd=validHit?validHit.point:origin.clone().addScaledVector(dir,wallBlocked?Math.max(2,origin.distanceTo(firstTarget)-.2):48);
+ if(validHit){impactFlash.position.copy(validHit.point);impactFlash.visible=true;impactFlash.scale.setScalar(.65+Math.random()*.5);setTimeout(()=>{impactFlash.visible=false;},85);}
  const tracerGeometry=new THREE.BufferGeometry().setFromPoints([origin,tracerEnd]);
  const tracer=new THREE.Line(tracerGeometry,new THREE.LineBasicMaterial({color:0xffd17a,transparent:true,opacity:.9}));scene.add(tracer);
  setTimeout(()=>{scene.remove(tracer);tracerGeometry.dispose();},75);
- if(hit){
-  let obj=hit.object;while(obj.parent&&obj.parent!==scene)obj=obj.parent;
+ if(validHit){
+  let obj=validHit.object;while(obj.parent&&obj.parent!==scene)obj=obj.parent;
   obj.userData.hp=Math.max(0,obj.userData.hp-weapon.damage);
   obj.userData.healthBar.fill.scale.x=Math.max(.001,obj.userData.hp/100);
   obj.userData.healthBar.fill.position.x=-.525*(1-obj.userData.hp/100);
@@ -378,15 +428,7 @@ function animate(){
  move.applyAxisAngle(new THREE.Vector3(0,1,0),yaw);
  // Resolve movement against building wall AABBs, one axis at a time, so players
  // can enter through the doorway but cannot walk through solid walls.
- const oldX=player.position.x,oldZ=player.position.z;
- player.position.x=THREE.MathUtils.clamp(oldX+move.x*speed*dt,-48,48);
- for(const wall of buildingColliders){
-  if(player.position.x+.42>wall.minX&&player.position.x-.42<wall.maxX&&oldZ+.42>wall.minZ&&oldZ-.42<wall.maxZ){player.position.x=oldX;break;}
- }
- player.position.z=THREE.MathUtils.clamp(oldZ+move.z*speed*dt,-48,48);
- for(const wall of buildingColliders){
-  if(player.position.x+.42>wall.minX&&player.position.x-.42<wall.maxX&&player.position.z+.42>wall.minZ&&player.position.z-.42<wall.maxZ){player.position.z=oldZ;break;}
- }
+ moveActorWithCollision(player,move.x*speed*dt,move.z*speed*dt,.42);
  // Snap the operative to the shallow entry steps and raised interior floor.
  let floorY=0;
  for(const entry of buildingEntrances){
@@ -406,28 +448,33 @@ function animate(){
  operativeRig.rotation.x=THREE.MathUtils.lerp(operativeRig.rotation.x,aiming?-.025:0,.12);
  bots.forEach(bot=>{
   if(!bot.userData.alive)return;
-  const dx=player.position.x-bot.position.x,dz=player.position.z-bot.position.z,dist=Math.max(.001,Math.hypot(dx,dz));
   const data=bot.userData;
+  const target=getEnemyWaypoint(bot,player.position);
+  const dx=target.x-bot.position.x,dz=target.z-bot.position.z,dist=Math.max(.001,Math.hypot(dx,dz));
+  const playerDx=player.position.x-bot.position.x,playerDz=player.position.z-bot.position.z;
+  const playerDist=Math.max(.001,Math.hypot(playerDx,playerDz));
   bot.rotation.y=Math.atan2(dx,dz);
   const bar=data.healthBar.group;bar.position.set(bot.position.x,2.75,bot.position.z);bar.quaternion.copy(camera.quaternion);
   data.phase+=dt;data.attackCooldown-=dt;
   let forward=0,sideStep=0;
-  if(dist>7){forward=1;sideStep=Math.sin(data.phase*1.35)*.22;}
-  else if(dist>3.2){forward=.12;sideStep=data.strafe*.62*Math.sin(data.phase*1.8);}
-  else{forward=-.16;sideStep=data.strafe*.35;}
-  bot.position.x+=(dx/dist*forward+Math.cos(bot.rotation.y)*sideStep)*dt*1.45;
-  bot.position.z+=(dz/dist*forward-Math.sin(bot.rotation.y)*sideStep)*dt*1.45;
+  if(dist>.75){forward=1;sideStep=Math.sin(data.phase*1.35)*.08;}
+  else if(playerDist>3.2){forward=.12;sideStep=data.strafe*.28*Math.sin(data.phase*1.8);}
+  else{forward=-.12;sideStep=data.strafe*.2;}
+  const stepX=(dx/dist*forward+Math.cos(bot.rotation.y)*sideStep)*dt*2.1;
+  const stepZ=(dz/dist*forward-Math.sin(bot.rotation.y)*sideStep)*dt*2.1;
+  moveActorWithCollision(bot,stepX,stepZ,.34);
+  const hasLineOfSight=!blockedByBuilding(new THREE.Vector3(bot.position.x,1.45,bot.position.z),new THREE.Vector3(player.position.x,1.35,player.position.z),.02);
   const walk=Math.sin(data.phase*8);
   data.legs.forEach((leg,i)=>{leg.rotation.x=forward!==0?walk*.38*(i===0?1:-1):0;});
   data.arms.forEach(({mesh,side})=>{mesh.rotation.x=data.attackWindup>0?-.85:Math.sin(data.phase*8+Math.PI)*.18;mesh.rotation.z=side*-.2;});
   if(data.attackWindup>0){
    data.attackWindup-=dt;
-   if(data.attackWindup<=0&&dist<4.3){
+   if(data.attackWindup<=0&&playerDist<4.3&&hasLineOfSight){
     health=Math.max(0,health-(modeKey==="clash_squad"?5:4));updateHud();
     const flash=$("#message");flash.textContent="UNDER FIRE — TAKE COVER";
     if(health===0)finishMatch("OPERATIVE DOWN — RESTART TO TRY AGAIN");
    }
-  }else if(dist<4.3&&data.attackCooldown<=0){
+  }else if(playerDist<4.3&&hasLineOfSight&&data.attackCooldown<=0){
    data.attackWindup=.48;data.attackCooldown=1.8+Math.random()*.7;
   }
  });
