@@ -160,9 +160,15 @@ for(let i=0;i<(modeKey === "clash_squad" ? 4 : 8);i++){
  part(bot,new THREE.CapsuleGeometry(.42,.86,4,8),botMat,0,1.05,0);
  part(bot,new THREE.SphereGeometry(.34,12,10),skin,0,1.95,0);
  part(bot,new THREE.BoxGeometry(.72,.16,.3),new THREE.MeshStandardMaterial({color:0xe6a44d}),0,1.58,0);
+ const botArms=[],botLegs=[];
+ for(const side of [-1,1){
+  const arm=part(bot,new THREE.CapsuleGeometry(.12,.48,4,7),botMat,side*.43,1.28,-.05);
+  arm.rotation.z=side*-.2;botArms.push({mesh:arm,side});
+  botLegs.push(part(bot,new THREE.CapsuleGeometry(.14,.58,4,7),botMat,side*.2,.43,0));
+ }
  bot.position.set((Math.random()-.5)*34,0,-12-Math.random()*26);
  const bar=makeHealthBar();
- bot.userData={hp:100,alive:true,phase:Math.random()*6,healthBar:bar};
+ bot.userData={hp:100,alive:true,phase:Math.random()*6,healthBar:bar,arms:botArms,legs:botLegs,attackCooldown:1+Math.random()*2,attackWindup:0,strafe:Math.random()<.5?-1:1};
  bots.push(bot);
 }
 const raycaster=new THREE.Raycaster();
@@ -273,12 +279,30 @@ function animate(){
  operativeRig.rotation.x=THREE.MathUtils.lerp(operativeRig.rotation.x,aiming?-.025:0,.12);
  bots.forEach(bot=>{
   if(!bot.userData.alive)return;
-  const dx=player.position.x-bot.position.x,dz=player.position.z-bot.position.z,dist=Math.hypot(dx,dz);
+  const dx=player.position.x-bot.position.x,dz=player.position.z-bot.position.z,dist=Math.max(.001,Math.hypot(dx,dz));
+  const data=bot.userData;
   bot.rotation.y=Math.atan2(dx,dz);
-  const bar=bot.userData.healthBar.group;bar.position.set(bot.position.x,2.75,bot.position.z);bar.quaternion.copy(camera.quaternion);
-  if(dist>4){bot.position.x+=dx/dist*dt*1.1;bot.position.z+=dz/dist*dt*1.1;}
-  bot.userData.phase+=dt;
-  if(dist<11&&Math.sin(bot.userData.phase*2.1)>.985){health=Math.max(0,health-2);updateHud();if(health===0)finishMatch("OPERATIVE DOWN — RESTART TO TRY AGAIN");}
+  const bar=data.healthBar.group;bar.position.set(bot.position.x,2.75,bot.position.z);bar.quaternion.copy(camera.quaternion);
+  data.phase+=dt;data.attackCooldown-=dt;
+  let forward=0,sideStep=0;
+  if(dist>7){forward=1;sideStep=Math.sin(data.phase*1.35)*.22;}
+  else if(dist>3.2){forward=.12;sideStep=data.strafe*.62*Math.sin(data.phase*1.8);}
+  else{forward=-.16;sideStep=data.strafe*.35;}
+  bot.position.x+=(dx/dist*forward+Math.cos(bot.rotation.y)*sideStep)*dt*1.45;
+  bot.position.z+=(dz/dist*forward-Math.sin(bot.rotation.y)*sideStep)*dt*1.45;
+  const walk=Math.sin(data.phase*8);
+  data.legs.forEach((leg,i)=>{leg.rotation.x=forward!==0?walk*.38*(i===0?1:-1):0;});
+  data.arms.forEach(({mesh,side})=>{mesh.rotation.x=data.attackWindup>0?-.85:Math.sin(data.phase*8+Math.PI)*.18;mesh.rotation.z=side*-.2;});
+  if(data.attackWindup>0){
+   data.attackWindup-=dt;
+   if(data.attackWindup<=0&&dist<4.3){
+    health=Math.max(0,health-(modeKey==="clash_squad"?5:4));updateHud();
+    const flash=$("#message");flash.textContent="UNDER FIRE — TAKE COVER";
+    if(health===0)finishMatch("OPERATIVE DOWN — RESTART TO TRY AGAIN");
+   }
+  }else if(dist<4.3&&data.attackCooldown<=0){
+   data.attackWindup=.48;data.attackCooldown=1.8+Math.random()*.7;
+  }
  });
  for(let i=loot.length-1;i>=0;i--){const item=loot[i];if(item.position.distanceTo(player.position)<2){scene.remove(item);loot.splice(i,1);health=Math.min(100,health+20);reserve+=25;$("#message").textContent="SUPPLY COLLECTED +25 AMMO / +20 HP";updateHud();}}
  const target=new THREE.Vector3(player.position.x,player.position.y+(crouching?1.25:2.1),player.position.z);
