@@ -31,6 +31,7 @@ model-viewer{position:relative;width:min(100%,620px);height:520px;background:tra
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line);border:1px solid var(--line);margin-top:12px}.stat{background:#0b1420;padding:11px;text-align:center}.stat b{display:block;font:800 22px 'Barlow Condensed';color:var(--gold)}.stat span{font-size:10px;color:#93a5b8;letter-spacing:2px}
 .footer{display:flex;justify-content:space-between;gap:12px;align-items:center;border-top:1px solid var(--line);padding:17px clamp(16px,4vw,58px);color:#718397;font-size:12px;letter-spacing:1px;position:relative;z-index:2}.footer strong{color:#c7d3df;font-weight:700}
 .modal{position:fixed;inset:0;background:#02060dcc;z-index:20;display:none;place-items:center;padding:18px;backdrop-filter:blur(10px)}.modal.show{display:grid}.dialog{width:min(100%,430px);padding:25px;background:#101b2a;border:1px solid #66d9e577;box-shadow:0 20px 80px #000b}.dialog h2{font:900 32px 'Barlow Condensed';margin:0 0 8px}.dialog p{color:#a8b8c8;line-height:1.5}.dialog button{margin-top:12px;width:100%;padding:12px;background:#19374a;color:#e9f8ff;border:1px solid #57e6f4;font:700 16px Rajdhani}
+.dialog form{display:grid;gap:12px;margin-top:16px}.dialog label{display:grid;gap:5px;color:#9dd9e5;font-size:12px;letter-spacing:1px}.dialog input{width:100%;padding:12px;background:#07111e;color:#f5f7fb;border:1px solid #477184;font:600 16px Rajdhani}.dialog form button{margin-top:3px}#authFeedback{min-height:20px;margin:0;color:#f5c76a;font-size:14px}
 @media(max-width:850px){.stage{grid-template-columns:1fr;gap:4px;margin-top:0}.hero{min-height:390px;order:0}.hero model-viewer{height:400px;width:100%}.orbit{width:350px;height:350px}.side{max-width:560px;width:100%;margin:0 auto}.headline{font-size:58px}.hero-tag{bottom:12px}.footer{flex-wrap:wrap}}
 @media(max-width:440px){.top{height:65px;padding:0 13px}.brandname{font-size:20px}.emblem{width:34px;height:34px}.server{display:none}.currency{padding:7px 9px}.userbtn{padding:8px 10px}.headline{font-size:48px}.subline{font-size:14px}.hero{min-height:330px}.hero model-viewer{height:340px}.mode-card{padding:15px}.card-title{font-size:25px}.footer{font-size:10px}}
 .world-canvas{position:absolute;inset:0;width:100%;height:100%;z-index:2;opacity:.98;pointer-events:none}.hero{isolation:isolate}.hero:before{z-index:0}.orbit{z-index:1;pointer-events:none}.floor{z-index:1;pointer-events:none}.hero model-viewer{z-index:2}.hero-tag{z-index:3}.hero.reduced-motion .world-canvas{display:none}.hero model-viewer{display:none}\n</style>
@@ -79,19 +80,6 @@ model-viewer{position:relative;width:min(100%,620px);height:520px;background:tra
 </main>
 <footer class="footer"><span>© 2026 <strong>GALAXY FIRE 1</strong> · ORIGINAL GAME UNIVERSE</span><span>DEVELOPED BY <strong>SHAHZAIB MALIK</strong></span></footer>
 </div>
-<div class="modal" id="modal"><div class="dialog"><h2 id="modalTitle">BATTLE LOBBY</h2><p id="modalText">Your selection is ready.</p><button id="closeModal">CONTINUE</button></div></div>
-<script>
-const state={mode:"battle_royale",map:"lion_island"};
-const modal=document.getElementById("modal"),title=document.getElementById("modalTitle"),message=document.getElementById("modalText");
-function show(t,m){title.textContent=t;message.textContent=m;modal.classList.add("show")}
-document.querySelectorAll(".mode").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll(".mode").forEach(x=>x.classList.remove("active"));b.classList.add("active");state.mode=b.dataset.mode}));
-document.querySelectorAll(".map").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll(".map").forEach(x=>x.classList.remove("active"));b.classList.add("active");state.map=b.dataset.map;window.dispatchEvent(new CustomEvent("gf1-map-change",{detail:{map:state.map}}));}));
-document.getElementById("playBtn").addEventListener("click",()=>show("READY TO DEPLOY",state.mode.replace("_"," ").toUpperCase()+" · "+state.map.replace("_"," ").toUpperCase()+". The 3D lobby is active; the live match client/world still needs its game-engine integration."));
-document.getElementById("loginBtn").addEventListener("click",()=>show("PLAYER LOGIN","Supabase player authentication is configured in the project backend. The secure login form will be connected in the next client integration step."));
-document.getElementById("createBtn").addEventListener("click",()=>show("CREATE OPERATIVE","New player registration will use the existing GALAXY FIRE 1 Supabase account system."));
-document.getElementById("accountBtn").addEventListener("click",()=>show("PLAYER ACCOUNT","Sign in or create an account to access your player profile."));
-document.getElementById("closeModal").addEventListener("click",()=>modal.classList.remove("show"));
-modal.addEventListener("click",e=>{if(e.target===modal)modal.classList.remove("show")});
-const model=document.getElementById("heroModel");model.addEventListener("error",()=>{document.querySelector(".hero-tag strong").textContent="3D ASSET UNAVAILABLE";});
-</script>
+<div class="modal" id="modal"><div class="dialog"><h2 id="modalTitle">BATTLE LOBBY</h2><p id="modalText">Your selection is ready.</p><form id="authForm" hidden><label id="nameLabel">PLAYER NAME<input id="authName" maxlength="24" autocomplete="nickname" placeholder="Your in-game name"></label><label>EMAIL<input id="authEmail" type="email" required autocomplete="email" placeholder="name@example.com"></label><label>PASSWORD<input id="authPassword" type="password" required minlength="8" autocomplete="current-password" placeholder="At least 8 characters"></label><p id="authFeedback" role="status" aria-live="polite"></p><button id="authSubmit" type="submit">LOGIN</button></form><button id="closeModal" type="button">CLOSE</button></div></div>
+<script type="module" src="./auth.js"></script>
 </body></html>
