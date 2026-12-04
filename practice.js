@@ -306,10 +306,33 @@ function startAmbientMusic(){
  pulse.type="sine";pulse.frequency.value=.12;pulseGain.gain.value=.045;
  pulse.connect(pulseGain);pulseGain.connect(audioState.music.gain);pulse.start();
 }
+const battleVoiceState={started:false,landingPlayed:false};
+function speakBattleEntry(){
+ if(audioState.muted||!("speechSynthesis" in window))return;
+ try{
+  const line=new SpeechSynthesisUtterance("Allahu Akbar");
+  line.lang="ar-SA";line.rate=.88;line.pitch=.92;line.volume=.9;
+  const voices=window.speechSynthesis.getVoices();
+  const arabicVoice=voices.find(voice=>/^ar([_-]|$)/i.test(voice.lang));
+  if(arabicVoice)line.voice=arabicVoice;
+  window.speechSynthesis.speak(line);
+ }catch(e){}
+}
+function triggerBattleEntryVoices(){
+ if(battleVoiceState.started||audioState.muted)return;
+ battleVoiceState.started=true;
+ speakBattleEntry();
+ // Until an aircraft/drop sequence exists, this is the timed deployment-arrival cue.
+ setTimeout(()=>{
+  if(audioState.muted||battleVoiceState.landingPlayed)return;
+  battleVoiceState.landingPlayed=true;speakBattleEntry();
+ },4800);
+}
 function unlockAudio(){
  const ctx=audioContext();if(!ctx)return;
  if(ctx.state==="suspended")ctx.resume();
  startAmbientMusic();
+ triggerBattleEntryVoices();
 }
 function playGunshot(){
  noiseBurst(.19,.42,1900);tone(92,.16,"triangle",.32,0,42);tone(680,.055,"square",.055);
