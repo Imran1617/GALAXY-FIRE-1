@@ -1,4 +1,5 @@
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.161.0/build/three.module.js";
+import { GLTFLoader } from "https://cdn.jsdelivr.net/npm/three@0.161.0/examples/jsm/loaders/GLTFLoader.js";
 
 const host = document.querySelector(".hero");
 if (host && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
@@ -154,6 +155,25 @@ if (host && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
   operative.position.set(0, -0.15, 6.1);
   operative.scale.setScalar(1.18);
   scene.add(operative);
+  // Load the standalone original GLB when it is present; keep the procedural
+  // operative as a safe fallback so a missing asset never blanks the lobby.
+  const operativeLoader = new GLTFLoader();
+  operativeLoader.load("./assets/galaxy_fire_operative_001.glb", (gltf) => {
+    const model = gltf.scene;
+    const bounds = new THREE.Box3().setFromObject(model);
+    const size = bounds.getSize(new THREE.Vector3());
+    const center = bounds.getCenter(new THREE.Vector3());
+    model.position.sub(center);
+    model.position.y += size.y / 2;
+    model.scale.setScalar(4.35 / Math.max(size.y, 0.001));
+    model.position.set(0, -0.15, 6.1);
+    model.traverse((node) => { if (node.isMesh) { node.castShadow = true; node.receiveShadow = true; } });
+    scene.add(model);
+    operative.visible = false;
+    window.dispatchEvent(new CustomEvent("gf1-operative-glb-loaded"));
+  }, undefined, (error) => {
+    console.warn("GALAXY FIRE 1 GLB not found; using procedural fallback.", error);
+  });
   const armor = mat(0x273744, 0.48, 0.58);
   const armorDark = mat(0x101d28, 0.52, 0.5);
   const fabric = mat(0x394a50, 0.95, 0.02);
