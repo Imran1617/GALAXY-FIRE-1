@@ -264,6 +264,14 @@ for(let i=0;i<(modeKey === "clash_squad" ? 4 : 8);i++){
  bots.push(bot);
 }
 const raycaster=new THREE.Raycaster();
+function createEnemyTracer(bot){
+ const start=new THREE.Vector3(bot.position.x,1.58,bot.position.z);
+ const end=new THREE.Vector3(player.position.x,1.38,player.position.z);
+ const geometry=new THREE.BufferGeometry().setFromPoints([start,end]);
+ const beam=new THREE.Line(geometry,new THREE.LineBasicMaterial({color:0xff6658,transparent:true,opacity:.88}));
+ scene.add(beam);
+ setTimeout(()=>{scene.remove(beam);geometry.dispose();},115);
+}
 // AABB helpers are shared by player movement, enemy navigation and bullet occlusion.
 function blockedByBuilding(origin,target,padding=0){
  const delta=target.clone().sub(origin),distance=delta.length();
@@ -469,13 +477,15 @@ function animate(){
   data.arms.forEach(({mesh,side})=>{mesh.rotation.x=data.attackWindup>0?-.85:Math.sin(data.phase*8+Math.PI)*.18;mesh.rotation.z=side*-.2;});
   if(data.attackWindup>0){
    data.attackWindup-=dt;
-   if(data.attackWindup<=0&&playerDist<4.3&&hasLineOfSight){
-    health=Math.max(0,health-(modeKey==="clash_squad"?5:4));updateHud();
+   if(data.attackWindup<=0&&playerDist<24&&hasLineOfSight){
+    createEnemyTracer(bot);
+    const rangeDamage=playerDist<7?7:playerDist<14?5:3;
+    health=Math.max(0,health-(modeKey==="clash_squad"?rangeDamage+1:rangeDamage));updateHud();
     const flash=$("#message");flash.textContent="UNDER FIRE — TAKE COVER";
     if(health===0)finishMatch("OPERATIVE DOWN — RESTART TO TRY AGAIN");
    }
-  }else if(playerDist<4.3&&hasLineOfSight&&data.attackCooldown<=0){
-   data.attackWindup=.48;data.attackCooldown=1.8+Math.random()*.7;
+  }else if(playerDist<22&&hasLineOfSight&&data.attackCooldown<=0){
+   data.attackWindup=.62;data.attackCooldown=2.1+Math.random()*.9;
   }
  });
  for(let i=loot.length-1;i>=0;i--){
