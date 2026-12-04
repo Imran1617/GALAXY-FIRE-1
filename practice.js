@@ -91,7 +91,7 @@ const weapons=[
  {name:"RIFT-9",damage:21,rate:14,mag:35,reload:1.9,reserve:175},
  {name:"LONGSTAR",damage:88,rate:.7,mag:5,reload:3.1,reserve:40}
 ];
-let weaponIndex=0,reserve=150,aiming=false,gameOver=false,fireHeld=false,sprinting=false;
+let weaponIndex=0,reserve=150,aiming=false,gameOver=false,fireHeld=false,sprinting=false,crouching=false;
 const loot=[];
 
 let yaw=0,pitch=.12,health=100,kills=0,ammo=30,reload=false,fireCooldown=0;
@@ -145,6 +145,7 @@ $("#reload").addEventListener("pointerdown",e=>{e.preventDefault();reloadGun();}
 $("#weapon").addEventListener("pointerdown",e=>{e.preventDefault();switchWeapon();});
 $("#aim").addEventListener("pointerdown",e=>{e.preventDefault();aiming=!aiming;$("#aim").textContent=aiming?"HIP":"AIM";camera.fov=aiming?43:68;camera.updateProjectionMatrix();});
 $("#sprint").addEventListener("pointerdown",e=>{e.preventDefault();sprinting=!sprinting;$("#sprint").textContent=sprinting?"RUN":"WALK";});
+$("#crouch").addEventListener("pointerdown",e=>{e.preventDefault();crouching=!crouching;$("#crouch").textContent=crouching?"STAND":"CROUCH";});
 $("#restart").addEventListener("click",()=>location.reload());
 let joy=null,joyVec={x:0,y:0};
 const stick=$("#stick"),base=$("#joy");
@@ -165,7 +166,7 @@ function animate(){
  if(gameOver){renderer.render(scene,camera);return;}
  const forward=(keys.KeyW||keys.ArrowUp?-1:0)+(keys.KeyS||keys.ArrowDown?1:0)+joyVec.y;
  const side=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+joyVec.x;
- const speed=(keys.ShiftLeft||sprinting)?9:6;
+ const speed=crouching?3.2:((keys.ShiftLeft||sprinting)?9:6);
  const move=new THREE.Vector3(side,0,forward);
  if(move.length()>1)move.normalize();
  move.applyAxisAngle(new THREE.Vector3(0,1,0),yaw);
@@ -183,7 +184,7 @@ function animate(){
   if(dist<11&&Math.sin(bot.userData.phase*2.1)>.985){health=Math.max(0,health-2);updateHud();if(health===0)finishMatch("OPERATIVE DOWN — RESTART TO TRY AGAIN");}
  });
  for(let i=loot.length-1;i>=0;i--){const item=loot[i];if(item.position.distanceTo(player.position)<2){scene.remove(item);loot.splice(i,1);health=Math.min(100,health+20);reserve+=25;$("#message").textContent="SUPPLY COLLECTED +25 AMMO / +20 HP";updateHud();}}
- const target=new THREE.Vector3(player.position.x,player.position.y+2.1,player.position.z);
+ const target=new THREE.Vector3(player.position.x,player.position.y+(crouching?1.25:2.1),player.position.z);
  const distance=aiming?4.8:8;
  const offset=new THREE.Vector3(Math.sin(yaw)*distance,aiming?3.2:4.3+pitch*2,Math.cos(yaw)*distance);
  camera.position.lerp(target.clone().add(offset),.12);camera.lookAt(target);
