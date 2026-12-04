@@ -395,6 +395,55 @@ const tacticalCoverSpots=buildingEntrances.flatMap(entry=>[
  new THREE.Vector3(entry.x,0,entry.frontZ+1.05),
  new THREE.Vector3(entry.x,0,entry.insideBack-1.05)
 ]);
+const squadState={alerted:false,phase:"PATROL",phaseTimer:0,scanClock:0,lostTimer:0,lastKnown:new THREE.Vector3(),flankSide:1,calloutClock:0};
+function squadCallout(text){
+ const label=$("#squadStatus");if(label)label.textContent="SQUAD: "+text;
+ if(typeof speechSynthesis!=="undefined"&&audioState.context){
+  try{speechSynthesis.cancel();const line=new SpeechSynthesisUtterance(text);line.rate=1.18;line.pitch=.78;line.volume=.42;speechSynthesis.speak(line);}catch(e){}
+ }
+ tone(460,.075,"square",.045);tone(680,.09,"triangle",.04,.09);
+}
+function createAlertPulse(bot){
+ const ring=new THREE.Mesh(new THREE.TorusGeometry(.48,.055,6,24),new THREE.MeshBasicMaterial({color:0xff554a,transparent:true,opacity:.9}));
+ ring.rotation.x=Math.PI/2;ring.position.set(bot.position.x,.12,bot.position.z);scene.add(ring);
+ const start=performance.now();
+ const pulse=()=>{if(!ring.parent)return;const t=(performance.now()-start)/620;ring.scale.setScalar(1+t*3.4);ring.material.opacity=Math.max(0,.9-t*.9);if(t>=1){scene.remove(ring);ring.geometry.dispose();ring.material.dispose();}else requestAnimationFrame(pulse);};
+ requestAnimationFrame(pulse);
+}
+function setSquadPhase(phase,duration){
+ squadState.phase=phase;squadState.phaseTimer=duration;
+ const names={CONTACT:"CONTACT — TARGET SPOTTED",FLANK:"FLANKING — SPLIT LEFT / RIGHT",PUSH:"COORDINATED PUSH",HUNT:"HUNTING LAST KNOWN POSITION",PATROL:"PATROLLING"};
+ squadCallout(names[phase]||phase);
+}
+function updateSquadCommander(dt){
+ squadState.scanClock-=dt;
+ if(squadState.scanClock>0)return;
+ squadState.scanClock=.38;
+ let spotter=null;
+ for(const bot of bots){
+  if(!bot.userData.alive)continue;
+  const d=Math.hypot(player.position.x-bot.position.x,player.position.z-bot.position.z);
+  if(d>29)continue;
+  const los=!blockedByBuilding(new THREE.Vector3(bot.position.x,1.45,bot.position.z),new THREE.Vector3(player.position.x,1.35,player.position.z),.02);
+  if(los){spotter=bot;break;}
+ }
+ if(spotter){
+  squadState.lastKnown.copy(player.position);squadState.lostTimer=0;
+  if(!squadState.alerted){
+   squadState.alerted=true;squadState.flankSide=Math.random()<.5?-1:1;
+   setSquadPhase("CONTACT",2.4);createAlertPulse(spotter);
+  }
+ }else if(squadState.alerted)squadState.lostTimer+=squadState.scanClock;
+ if(!squadState.alerted)return;
+ squadState.phaseTimer-=squadState.scanClock;
+ if(squadState.phaseTimer<=0){
+  if(squadState.phase==="CONTACT")setSquadPhase("FLANK",3.8);
+  else if(squadState.phase==="FLANK")setSquadPhase("PUSH",4.6);
+  else if(squadState.phase==="PUSH")setSquadPhase("HUNT",5.5);
+  else if(squadState.phase==="HUNT"&&squadState.lostTimer<8)setSquadPhase("FLANK",3.2);
+  else if(squadState.lostTimer>=8){squadState.alerted=false;setSquadPhase("PATROL",0);}
+ }
+}
 function getTacticalTarget(bot,playerTarget,playerDist,hasLOS){
  const data=bot.userData;
  data.coverTimer=Math.max(0,data.coverTimer-.016);
@@ -410,11 +459,30 @@ function getTacticalTarget(bot,playerTarget,playerDist,hasLOS){
   if(data.coverTimer>0)return data.coverTarget.clone();
   data.coverTarget=null;
  }
- const radial=new THREE.Vector3(bot.position.x-playerTarget.x,0,bot.position.z-playerTarget.z);
+ const known=squadState.alerted?squadState.lastKnown:playerTarget;
+ const radial=new THREE.Vector3(bot.position.x-known.x,0,bot.position.z-known.z);
  if(radial.lengthSq()<.01)radial.set(0,0,1);
  radial.normalize();
  const tangent=new THREE.Vector3(-radial.z,0,radial.x);
  const index=data.botIndex||0;
+ if(squadState.alerted){
+  if(squadState.phase==="CONTACT"){
+   const slot=index%4;
+   return known.clone().addScaledVector(tangent,(slot-1.5)*2.5).addScaledVector(radial,5.5+(slot%2));
+  }
+  if(squadState.phase==="FLANK"){
+   const side=index%2===0?squadState.flankSide:-squadState.flankSide;
+   const flank=known.clone().addScaledVector(tangent,side*(7+(index%3)*1.1)).addScaledVector(radial,1.8+(index%2)*1.4);
+   return flank;
+  }
+  if(squadState.phase==="PUSH"){
+   if(index===0)return known.clone().addScaledVector(radial,2.2);
+   const side=index%2===0?squadState.flankSide:-squadState.flankSide;
+   return known.clone().addScaledVector(tangent,side*(2.8+(index%3))).addScaledVector(radial,1.4);
+  }
+  const slot=index%4;
+  return known.clone().addScaledVector(tangent,(slot-1.5)*2.2).addScaledVector(radial,3.8);
+ }
  if(index%3!==0){
   const side=index%2===0?1:-1;
   const flank=playerTarget.clone().addScaledVector(tangent,side*(5.2+(index%4)*.55)).addScaledVector(radial,2.2+(index%3));
@@ -522,6 +590,7 @@ let locomotionPhase=0,rigRecoil=0;
 function animate(){
  requestAnimationFrame(animate);
  const dt=Math.min(clock.getDelta(),.04);fireCooldown=Math.max(0,fireCooldown-dt);
+ updateSquadCommander(dt);
  if(fireHeld&&fireCooldown<=0)shoot();
  rigRecoil=Math.max(0,rigRecoil-dt*5.5);
  gun.position.z=THREE.MathUtils.lerp(gun.position.z,-.55,.22);
