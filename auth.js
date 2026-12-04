@@ -60,11 +60,37 @@ document.querySelectorAll(".map").forEach((button) => button.addEventListener("c
   state.map = button.dataset.map;
   window.dispatchEvent(new CustomEvent("gf1-map-change", { detail: { map: state.map } }));
 }));
-$("playBtn").addEventListener("click", () => {
-  // Account-free guest practice; no Supabase login is required.
+function deployToBattle() {
+  const button = $("playBtn");
+  if (button.dataset.deploying === "true") return;
+  button.dataset.deploying = "true";
+  button.disabled = true;
+  button.textContent = "DEPLOYING OPERATIVE…";
+  const style = document.createElement("style");
+  style.textContent = `
+    .deployment-screen{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;
+      background:radial-gradient(ellipse at center,#17394c 0,#07111d 58%,#02050b 100%);
+      opacity:0;animation:deployFade .32s ease forwards;color:#eafaff;text-align:center;
+      font-family:Rajdhani,Arial,sans-serif}
+    .deployment-inner{width:min(86vw,440px);padding:28px;border:1px solid #58e6f477;
+      background:#071421cc;box-shadow:0 0 65px #36d9ff22}
+    .deployment-mark{font:900 34px 'Barlow Condensed';letter-spacing:4px;color:#f5c76a}
+    .deployment-sub{margin:10px 0 22px;letter-spacing:3px;color:#a8dce8;font-size:13px}
+    .deployment-track{height:5px;background:#263b49;overflow:hidden}
+    .deployment-track i{display:block;width:0;height:100%;background:#57e6f4;
+      box-shadow:0 0 16px #57e6f4;animation:deployLoad .58s ease forwards}
+    .deployment-status{margin-top:12px;font-size:12px;letter-spacing:2px;color:#b8c9d5}
+    @keyframes deployFade{to{opacity:1}}@keyframes deployLoad{to{width:100%}}
+  `;
+  document.head.appendChild(style);
+  const screen = document.createElement("div");
+  screen.className = "deployment-screen";
+  screen.innerHTML = '<div class="deployment-inner"><div class="deployment-mark">GALAXY FIRE 1</div><div class="deployment-sub">BATTLEFIELD DEPLOYMENT</div><div class="deployment-track"><i></i></div><div class="deployment-status">PREPARING OPERATIVE · ' + state.map.replaceAll("_"," ").toUpperCase() + '</div></div>';
+  document.body.appendChild(screen);
   const query = new URLSearchParams({ map: state.map, mode: state.mode });
-  window.location.href = "./practice.html?" + query.toString();
-});
+  window.setTimeout(() => { window.location.href = "./practice.html?" + query.toString(); }, 650);
+}
+$("playBtn").addEventListener("click", deployToBattle);
 $("loginBtn").addEventListener("click", () => showAuth("login"));
 $("createBtn").addEventListener("click", () => showAuth("signup"));
 $("accountBtn").addEventListener("click", async () => {
