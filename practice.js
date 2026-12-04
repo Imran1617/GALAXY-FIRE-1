@@ -260,7 +260,7 @@ for(let i=0;i<(modeKey === "clash_squad" ? 4 : 8);i++){
  if(i<indoorSpawns.length){bot.position.set(indoorSpawns[i][0]+(Math.random()-.5)*1.4,0,indoorSpawns[i][1]+(Math.random()-.5)*1.5);}
  else{bot.position.set((Math.random()-.5)*34,0,-12-Math.random()*26);}
  const bar=makeHealthBar();
- bot.userData={hp:100,alive:true,phase:Math.random()*6,healthBar:bar,arms:botArms,legs:botLegs,attackCooldown:1+Math.random()*2,attackWindup:0,strafe:Math.random()<.5?-1:1};
+ bot.userData={hp:100,alive:true,phase:Math.random()*6,healthBar:bar,arms:botArms,legs:botLegs,attackCooldown:1+Math.random()*2,attackWindup:0,strafe:Math.random()<.5?-1:1,botIndex:i,coverTarget:null,coverTimer:0};
  bots.push(bot);
 }
 const raycaster=new THREE.Raycaster();
@@ -317,6 +317,41 @@ function getEnemyWaypoint(bot,playerTarget){
   return new THREE.Vector3(entry.x,0,midZ);
  }
  return playerTarget.clone();
+}
+
+const tacticalCoverSpots=buildingEntrances.flatMap(entry=>[
+ new THREE.Vector3(entry.x-entry.insideHalfWidth-1.05,0,entry.z),
+ new THREE.Vector3(entry.x+entry.insideHalfWidth+1.05,0,entry.z),
+ new THREE.Vector3(entry.x,0,entry.frontZ+1.05),
+ new THREE.Vector3(entry.x,0,entry.insideBack-1.05)
+]);
+function getTacticalTarget(bot,playerTarget,playerDist,hasLOS){
+ const data=bot.userData;
+ data.coverTimer=Math.max(0,data.coverTimer-.016);
+ if(data.hp<68&&playerDist<23&&data.coverTimer<=0){
+  const eye=new THREE.Vector3(playerTarget.x,1.25,playerTarget.z);
+  const safe=tacticalCoverSpots.filter(p=>!getBuildingAt(p.x,p.z))
+   .filter(p=>blockedByBuilding(eye,new THREE.Vector3(p.x,1.2,p.z),.03))
+   .sort((a,b)=>a.distanceTo(bot.position)-b.distanceTo(bot.position));
+  if(safe.length){data.coverTarget=safe[0].clone();data.coverTimer=2.8;}
+ }
+ if(data.coverTarget){
+  if(data.coverTarget.distanceTo(bot.position)<1.05){data.coverTimer=Math.max(data.coverTimer,1.2);return data.coverTarget.clone();}
+  if(data.coverTimer>0)return data.coverTarget.clone();
+  data.coverTarget=null;
+ }
+ const radial=new THREE.Vector3(bot.position.x-playerTarget.x,0,bot.position.z-playerTarget.z);
+ if(radial.lengthSq()<.01)radial.set(0,0,1);
+ radial.normalize();
+ const tangent=new THREE.Vector3(-radial.z,0,radial.x);
+ const index=data.botIndex||0;
+ if(index%3!==0){
+  const side=index%2===0?1:-1;
+  const flank=playerTarget.clone().addScaledVector(tangent,side*(5.2+(index%4)*.55)).addScaledVector(radial,2.2+(index%3));
+  if(!blockedByBuilding(new THREE.Vector3(bot.position.x,1.35,bot.position.z),new THREE.Vector3(flank.x,1.35,flank.z),.02))return flank;
+ }
+ const squadSlot=index%4;
+ return playerTarget.clone().addScaledVector(tangent,(squadSlot-1.5)*2.1).addScaledVector(radial,3.2+(squadSlot%2)*1.2);
 }
 
 const weapons=[
@@ -457,21 +492,22 @@ function animate(){
  bots.forEach(bot=>{
   if(!bot.userData.alive)return;
   const data=bot.userData;
-  const target=getEnemyWaypoint(bot,player.position);
-  const dx=target.x-bot.position.x,dz=target.z-bot.position.z,dist=Math.max(.001,Math.hypot(dx,dz));
   const playerDx=player.position.x-bot.position.x,playerDz=player.position.z-bot.position.z;
   const playerDist=Math.max(.001,Math.hypot(playerDx,playerDz));
-  bot.rotation.y=Math.atan2(dx,dz);
+  const hasLineOfSight=!blockedByBuilding(new THREE.Vector3(bot.position.x,1.45,bot.position.z),new THREE.Vector3(player.position.x,1.35,player.position.z),.02);
+  const tactical=getTacticalTarget(bot,player.position,playerDist,hasLineOfSight);
+  const waypoint=getEnemyWaypoint(bot,tactical);
+  const dx=waypoint.x-bot.position.x,dz=waypoint.z-bot.position.z,dist=Math.max(.001,Math.hypot(dx,dz));
+  bot.rotation.y=Math.atan2(playerDx,playerDz);
   const bar=data.healthBar.group;bar.position.set(bot.position.x,2.75,bot.position.z);bar.quaternion.copy(camera.quaternion);
   data.phase+=dt;data.attackCooldown-=dt;
   let forward=0,sideStep=0;
-  if(dist>.75){forward=1;sideStep=Math.sin(data.phase*1.35)*.08;}
-  else if(playerDist>3.2){forward=.12;sideStep=data.strafe*.28*Math.sin(data.phase*1.8);}
-  else{forward=-.12;sideStep=data.strafe*.2;}
+  if(dist>.9){forward=1;sideStep=Math.sin(data.phase*1.35)*.11;}
+  else if(playerDist>3.2){forward=.08;sideStep=data.strafe*.32*Math.sin(data.phase*1.8);}
+  else{forward=-.12;sideStep=data.strafe*.24;}
   const stepX=(dx/dist*forward+Math.cos(bot.rotation.y)*sideStep)*dt*2.1;
   const stepZ=(dz/dist*forward-Math.sin(bot.rotation.y)*sideStep)*dt*2.1;
   moveActorWithCollision(bot,stepX,stepZ,.34);
-  const hasLineOfSight=!blockedByBuilding(new THREE.Vector3(bot.position.x,1.45,bot.position.z),new THREE.Vector3(player.position.x,1.35,player.position.z),.02);
   const walk=Math.sin(data.phase*8);
   data.legs.forEach((leg,i)=>{leg.rotation.x=forward!==0?walk*.38*(i===0?1:-1):0;});
   data.arms.forEach(({mesh,side})=>{mesh.rotation.x=data.attackWindup>0?-.85:Math.sin(data.phase*8+Math.PI)*.18;mesh.rotation.z=side*-.2;});
