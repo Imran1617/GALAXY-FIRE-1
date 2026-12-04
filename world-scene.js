@@ -158,7 +158,19 @@ if (host && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
   // Load the standalone original GLB when it is present; keep the procedural
   // operative as a safe fallback so a missing asset never blanks the lobby.
   const operativeLoader = new GLTFLoader();
-  operativeLoader.load("./assets/galaxy_fire_operative_001.glb", (gltf) => {
+  let operativeMixer = null;
+  let operativeActions = {};
+  let activeOperativeAction = null;
+  const operativeClock = new THREE.Clock();
+  window.addEventListener("gf1-operative-animation", (event) => {
+    const requested = event.detail?.animation;
+    const next = operativeActions[requested];
+    if (!next || next === activeOperativeAction) return;
+    next.reset().fadeIn(0.18).play();
+    activeOperativeAction?.fadeOut(0.18);
+    activeOperativeAction = next;
+  });
+  operativeLoader.load("./assets/galaxy_fire_operative_rigged_001.glb", (gltf) => {
     const model = gltf.scene;
     const bounds = new THREE.Box3().setFromObject(model);
     const size = bounds.getSize(new THREE.Vector3());
@@ -169,10 +181,16 @@ if (host && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
     model.position.set(0, -0.15, 6.1);
     model.traverse((node) => { if (node.isMesh) { node.castShadow = true; node.receiveShadow = true; } });
     scene.add(model);
+    operativeMixer = new THREE.AnimationMixer(model);
+    for (const clip of gltf.animations) operativeActions[clip.name] = operativeMixer.clipAction(clip);
+    activeOperativeAction = operativeActions.GF1_Idle_Breathing || Object.values(operativeActions)[0] || null;
+    activeOperativeAction?.play();
     operative.visible = false;
-    window.dispatchEvent(new CustomEvent("gf1-operative-glb-loaded"));
+    window.dispatchEvent(new CustomEvent("gf1-operative-glb-loaded", {
+      detail: { animations: Object.keys(operativeActions), skeleton: model.getObjectByProperty("type", "SkinnedMesh")?.skeleton?.bones?.length || 0 }
+    }));
   }, undefined, (error) => {
-    console.warn("GALAXY FIRE 1 GLB not found; using procedural fallback.", error);
+    console.warn("GALAXY FIRE 1 rigged GLB not found; using procedural fallback.", error);
   });
   const armor = mat(0x273744, 0.48, 0.58);
   const armorDark = mat(0x101d28, 0.52, 0.5);
@@ -306,6 +324,8 @@ if (host && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
   });
   resize.observe(host);
   const tick = () => {
+    const delta = Math.min(operativeClock.getDelta(), 0.05);
+    operativeMixer?.update(delta);
     frame += 0.0035;
     operative.rotation.y = Math.sin(frame * 0.7) * 0.08;
     leftArm.rotation.x = Math.sin(frame * 1.5) * 0.025;
