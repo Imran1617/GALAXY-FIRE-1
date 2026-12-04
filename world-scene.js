@@ -223,7 +223,8 @@ if (host && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
   // Shoulder-mounted squad beacon.
   add(operative,new THREE.CylinderGeometry(0.11,0.11,0.3,8),armorDark,[-0.83,3.16,-0.02]);
   add(operative,new THREE.SphereGeometry(0.1,10,8),cyan,[-0.83,3.34,-0.02]);
-\n
+
+
   const mapThemes = {
     lion_island: { fog:0x0b2634, sea:0x0c5063, land:0x314b3d, sand:0x9a8159, glow:0x48dff2, rim:0x36d9ff },
     sunfall: { fog:0x39251c, sea:0x754b35, land:0x75603f, sand:0xc49b5d, glow:0xffbd68, rim:0xff8b48 },
@@ -264,7 +265,12 @@ if (host && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
   resize.observe(host);
   const tick = () => {
     frame += 0.0035;
-    operative.rotation.y = Math.sin(frame * 0.7) * 0.08;\n    leftArm.rotation.x = Math.sin(frame * 1.5) * 0.025;\n    rightArm.rotation.x = -0.10 + Math.sin(frame * 1.5 + 0.8) * 0.025;\n    leftLeg.rotation.x = Math.sin(frame * 1.1) * 0.012;\n    rightLeg.rotation.x = -Math.sin(frame * 1.1) * 0.012;\n    ring.rotation.z = frame * 0.65;
+    operative.rotation.y = Math.sin(frame * 0.7) * 0.08;
+    leftArm.rotation.x = Math.sin(frame * 1.5) * 0.025;
+    rightArm.rotation.x = -0.10 + Math.sin(frame * 1.5 + 0.8) * 0.025;
+    leftLeg.rotation.x = Math.sin(frame * 1.1) * 0.012;
+    rightLeg.rotation.x = -Math.sin(frame * 1.1) * 0.012;
+    ring.rotation.z = frame * 0.65;
     ring2.rotation.z = -frame * 0.42;
     beacon.rotation.y += 0.002;
     dust.rotation.y = frame * 0.12;
