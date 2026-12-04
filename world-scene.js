@@ -116,6 +116,28 @@ if (host && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
   ring2.position.set(0, 0.08, 2.6);
   scene.add(ring2);
 
+  // Animated orbital scan beam and a small original dropship flyover.
+  const scanBeam = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.08, 2.8, 15, 24, 1, true),
+    new THREE.MeshBasicMaterial({color:0x54dff5,transparent:true,opacity:0.075,side:THREE.DoubleSide,depthWrite:false})
+  );
+  scanBeam.position.set(-8,6,-4);
+  scanBeam.rotation.z=.16;
+  scene.add(scanBeam);
+  const dropship = new THREE.Group();
+  const shipHull = new THREE.Mesh(new THREE.CapsuleGeometry(.34,2.2,4,8),mat(0x263d4c,.48,.62));
+  shipHull.rotation.z=Math.PI/2;dropship.add(shipHull);
+  const wing = new THREE.Mesh(new THREE.BoxGeometry(3.8,.12,.72),mat(0x526875,.5,.55));
+  dropship.add(wing);
+  const cockpit = new THREE.Mesh(new THREE.SphereGeometry(.32,12,10),new THREE.MeshStandardMaterial({color:0x3ce4fa,emissive:0x0b7185,metalness:.6,roughness:.2}));
+  cockpit.position.set(0,.08,.42);cockpit.scale.set(1,.65,1);dropship.add(cockpit);
+  const engineMat = new THREE.MeshBasicMaterial({color:0x55eaff});
+  for(const x of [-1.35,1.35]){
+    const engine = new THREE.Mesh(new THREE.SphereGeometry(.16,8,8),engineMat);
+    engine.position.set(x,-.04,-.3);dropship.add(engine);
+  }
+  dropship.position.set(-19,8,-12);dropship.scale.setScalar(.72);scene.add(dropship);
+
   const beacon = new THREE.Group();
   const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.07, 5.4, 8), structureMat);
   pole.position.y = 2.7;
@@ -273,6 +295,11 @@ if (host && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
     ring.rotation.z = frame * 0.65;
     ring2.rotation.z = -frame * 0.42;
     beacon.rotation.y += 0.002;
+    scanBeam.rotation.y = frame * 0.34;
+    scanBeam.material.opacity = 0.045 + (Math.sin(frame*2.2)+1)*0.025;
+    dropship.position.x = -19 + ((frame*1.8)%42);
+    dropship.position.y = 8 + Math.sin(frame*2.1)*.35;
+    dropship.rotation.z = Math.sin(frame*1.1)*.025;
     dust.rotation.y = frame * 0.12;
     camera.position.x = Math.sin(frame) * 0.65;
     camera.position.y = 8.2 + Math.sin(frame * 1.4) * 0.18;
