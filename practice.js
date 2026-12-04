@@ -419,7 +419,7 @@ const tacticalCoverSpots=buildingEntrances.flatMap(entry=>[
  new THREE.Vector3(entry.x,0,entry.frontZ+1.05),
  new THREE.Vector3(entry.x,0,entry.insideBack-1.05)
 ]);
-const squadState={alerted:false,phase:"PATROL",phaseTimer:0,scanClock:0,lostTimer:0,lastKnown:new THREE.Vector3(),flankSide:1,calloutClock:0,retreating:false,radioClock:0,retreatPoint:null};
+const squadState={alerted:false,phase:"PATROL",phaseTimer:0,scanClock:0,lostTimer:0,lastKnown:new THREE.Vector3(),flankSide:1,calloutClock:0,retreating:false,retreatCooldown:0,radioClock:0,retreatPoint:null};
 function squadCallout(text){
  const label=$("#squadStatus");if(label)label.textContent="RADIO: "+text;
  if(!audioState.muted&&typeof speechSynthesis!=="undefined"&&audioState.context){try{const line=new SpeechSynthesisUtterance(text);line.rate=1.12;line.pitch=.76;line.volume=.36;speechSynthesis.speak(line);}catch(e){}}
@@ -428,7 +428,7 @@ function squadCallout(text){
 function squadAliveCount(){return bots.filter(bot=>bot.userData.alive).length;}
 function squadAverageHealth(){const alive=bots.filter(bot=>bot.userData.alive);return alive.length?alive.reduce((sum,bot)=>sum+bot.userData.hp,0)/alive.length:0;}
 function beginTacticalRetreat(){if(squadState.retreating)return;squadState.retreating=true;squadState.phase="RETREAT";squadState.phaseTimer=7;const away=new THREE.Vector3(0,0,0).sub(squadState.lastKnown);if(away.lengthSq()<.01)away.set(0,0,1);away.normalize();squadState.retreatPoint=squadState.lastKnown.clone().addScaledVector(away,15);squadCallout("Taking fire! Fall back to cover!");}
-function endTacticalRetreat(){squadState.retreating=false;squadState.retreatPoint=null;squadCallout("Regroup! Re-form the squad!");}
+function endTacticalRetreat(){squadState.retreating=false;squadState.retreatCooldown=12;squadState.retreatPoint=null;squadCallout("Regroup! Re-form the squad!");}
 function createAlertPulse(bot){
  const ring=new THREE.Mesh(new THREE.TorusGeometry(.48,.055,6,24),new THREE.MeshBasicMaterial({color:0xff554a,transparent:true,opacity:.9}));
  ring.rotation.x=Math.PI/2;ring.position.set(bot.position.x,.12,bot.position.z);scene.add(ring);
@@ -462,7 +462,8 @@ function updateSquadCommander(dt){
  }else if(squadState.alerted)squadState.lostTimer+=squadState.scanClock;
  if(!squadState.alerted)return;
  const alive=squadAliveCount(),avgHp=squadAverageHealth();
- if(!squadState.retreating&&alive>0&&alive<=Math.ceil(bots.length*.5)&&avgHp<62)beginTacticalRetreat();
+ squadState.retreatCooldown=Math.max(0,squadState.retreatCooldown-squadState.scanClock);
+ if(!squadState.retreating&&squadState.retreatCooldown<=0&&alive>0&&alive<=Math.ceil(bots.length*.5)&&avgHp<62)beginTacticalRetreat();
  if(squadState.retreating){squadState.phaseTimer-=squadState.scanClock;if(squadState.phaseTimer<=0||squadState.lostTimer>=5)endTacticalRetreat();return;}
  squadState.phaseTimer-=squadState.scanClock;squadState.radioClock-=squadState.scanClock;
  if(squadState.radioClock<=0){const member=bots.find(bot=>bot.userData.alive);if(member){const lines={POINTMAN:"Point man, enemy contact ahead!",FLANKER:"Flanker moving to the side!",SUPPORT:"Support holding the line!",MARKSMAN:"Marksman, target in sight!"};squadCallout(lines[member.userData.role]);squadState.radioClock=8;}}
