@@ -85,7 +85,7 @@ const state={mode:"battle_royale",map:"lion_island"};
 const modal=document.getElementById("modal"),title=document.getElementById("modalTitle"),message=document.getElementById("modalText");
 function show(t,m){title.textContent=t;message.textContent=m;modal.classList.add("show")}
 document.querySelectorAll(".mode").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll(".mode").forEach(x=>x.classList.remove("active"));b.classList.add("active");state.mode=b.dataset.mode}));
-document.querySelectorAll(".map").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll(".map").forEach(x=>x.classList.remove("active"));b.classList.add("active");state.map=b.dataset.map}));
+document.querySelectorAll(".map").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll(".map").forEach(x=>x.classList.remove("active"));b.classList.add("active");state.map=b.dataset.map;window.dispatchEvent(new CustomEvent("gf1-map-change",{detail:{map:state.map}}));}));
 document.getElementById("playBtn").addEventListener("click",()=>show("READY TO DEPLOY",state.mode.replace("_"," ").toUpperCase()+" · "+state.map.replace("_"," ").toUpperCase()+". The 3D lobby is active; the live match client/world still needs its game-engine integration."));
 document.getElementById("loginBtn").addEventListener("click",()=>show("PLAYER LOGIN","Supabase player authentication is configured in the project backend. The secure login form will be connected in the next client integration step."));
 document.getElementById("createBtn").addEventListener("click",()=>show("CREATE OPERATIVE","New player registration will use the existing GALAXY FIRE 1 Supabase account system."));
