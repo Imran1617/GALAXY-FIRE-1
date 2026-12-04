@@ -235,6 +235,40 @@ for(let i=0;i<22;i++){
 
 player.position.set(0,0,0);
 
+
+const insertionAircraft=new THREE.Group();scene.add(insertionAircraft);
+const aircraftBodyMat=new THREE.MeshStandardMaterial({color:0x273945,metalness:.48,roughness:.5});
+const aircraftWingMat=new THREE.MeshStandardMaterial({color:0x405a66,metalness:.35,roughness:.58});
+const aircraftGlassMat=new THREE.MeshStandardMaterial({color:0x76c9dc,metalness:.55,roughness:.22,transparent:true,opacity:.82});
+function aircraftBox(parent,w,h,d,mat,x,y,z){const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);return mesh;}
+function aircraftCylinder(parent,r1,r2,len,mat,x,y,z){const mesh=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,len,12),mat);mesh.rotation.z=Math.PI/2;mesh.position.set(x,y,z);mesh.castShadow=true;parent.add(mesh);return mesh;}
+aircraftCylinder(insertionAircraft,.72,.82,13,aircraftBodyMat,0,0,0);
+aircraftBox(insertionAircraft,1.8,.16,14,aircraftWingMat,0,-.08,0);
+aircraftBox(insertionAircraft,.9,.12,4.2,aircraftWingMat,-5.7,.28,0);
+aircraftBox(insertionAircraft,.65,.1,4.5,aircraftWingMat,5.8,.18,0);
+for(const z of [-2.9,2.9]){aircraftCylinder(insertionAircraft,.34,.34,2.1,aircraftBodyMat,0,-.12,z);aircraftBox(insertionAircraft,.18,.55,.18,aircraftBodyMat,0,.15,z);}
+for(const z of [-.42,.42]){const glass=aircraftBox(insertionAircraft,.08,.52,.5,aircraftGlassMat,6.48,.25,z);glass.rotation.z=-.18;}
+const tailFin=aircraftBox(insertionAircraft,.22,1.5,1.5,aircraftWingMat,-6.35,.72,0);tailFin.rotation.z=-.12;
+insertionAircraft.position.set(-72,38,-8);
+const parachute=new THREE.Group();parachute.visible=false;player.add(parachute);
+const canopyMat=new THREE.MeshStandardMaterial({color:0xe0a83f,side:THREE.DoubleSide,roughness:.72,metalness:.05});
+const canopy=new THREE.Mesh(new THREE.SphereGeometry(4.8,24,12,0,Math.PI*2,0,Math.PI/2),canopyMat);canopy.position.y=8.3;canopy.scale.set(1,.62,1);canopy.castShadow=true;parachute.add(canopy);
+const canopyBand=new THREE.Mesh(new THREE.TorusGeometry(4.78,.09,6,32),new THREE.MeshStandardMaterial({color:0x243a49,roughness:.8}));canopyBand.rotation.x=Math.PI/2;canopyBand.position.y=8.3;parachute.add(canopyBand);
+const suspensionMat=new THREE.LineBasicMaterial({color:0xf1e7c9,transparent:true,opacity:.9});
+for(let n=0;n<12;n++){const angle=n/12*Math.PI*2,x=Math.cos(angle)*4.65,z=Math.sin(angle)*4.65;const cord=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(x,8.3,z),new THREE.Vector3(0,2.55,0)]),suspensionMat);parachute.add(cord);}
+const insertion={active:true,elapsed:0,descentStarted:false,descentElapsed:0,duration:7.1,landed:false};
+player.position.set(0,31,0);
+function updateInsertion(dt){
+ insertion.elapsed+=dt;insertionAircraft.position.x=-72+insertion.elapsed*18;insertionAircraft.position.y=38+Math.sin(insertion.elapsed*1.7)*.28;insertionAircraft.rotation.z=Math.sin(insertion.elapsed*1.2)*.012;
+ if(insertion.elapsed>8.1&&insertionAircraft.parent)scene.remove(insertionAircraft);
+ if(insertion.elapsed>=2.55&&!insertion.descentStarted){insertion.descentStarted=true;parachute.visible=true;const message=$("#message");if(message)message.textContent="JUMP! PARACHUTE DEPLOYED";}
+ if(insertion.descentStarted){
+  insertion.descentElapsed+=dt;const t=THREE.MathUtils.clamp(insertion.descentElapsed/insertion.duration,0,1),eased=1-Math.pow(1-t,1.18);
+  player.position.y=31*(1-eased);player.position.x=Math.sin(insertion.descentElapsed*.72)*.65;player.position.z=Math.cos(insertion.descentElapsed*.55)*.45;parachute.rotation.z=Math.sin(insertion.elapsed*1.6)*.035;
+  if(t>=1&&!insertion.landed){insertion.landed=true;insertion.active=false;player.position.y=0;parachute.visible=false;const message=$("#message");if(message)message.textContent="LANDING COMPLETE — OPERATIVE DEPLOYED";if(!audioState.muted&&!battleVoiceState.landingPlayed){battleVoiceState.landingPlayed=true;speakBattleEntry();}}
+ }
+}
+
 const bots=[];
 const botMat=new THREE.MeshStandardMaterial({color:0x8b3f36});
 const barBackMat=new THREE.MeshBasicMaterial({color:0x172027,depthTest:false,transparent:true,opacity:.9});
@@ -321,13 +355,8 @@ function speakBattleEntry(){
 }
 function triggerBattleEntryVoices(){
  if(battleVoiceState.started||audioState.muted)return;
- battleVoiceState.started=true;
- speakBattleEntry();
- // Until an aircraft/drop sequence exists, this is the timed deployment-arrival cue.
- setTimeout(()=>{
-  if(audioState.muted||battleVoiceState.landingPlayed)return;
-  battleVoiceState.landingPlayed=true;speakBattleEntry();
- },4800);
+ battleVoiceState.started=true;speakBattleEntry();
+ // Landing announcement is fired by the actual touchdown event.
 }
 function unlockAudio(){
  const ctx=audioContext();if(!ctx)return;
@@ -625,6 +654,13 @@ let locomotionPhase=0,rigRecoil=0;
 function animate(){
  requestAnimationFrame(animate);
  const dt=Math.min(clock.getDelta(),.04);fireCooldown=Math.max(0,fireCooldown-dt);
+ if(insertion.active){
+  updateInsertion(dt);
+  const insertTarget=new THREE.Vector3(player.position.x,player.position.y+2.1,player.position.z);
+  const insertOffset=new THREE.Vector3(Math.sin(yaw)*9,7+pitch*2,Math.cos(yaw)*9);
+  camera.position.lerp(insertTarget.clone().add(insertOffset),.075);camera.lookAt(insertTarget);
+  renderer.render(scene,camera);return;
+ }
  updateSquadCommander(dt);
  if(fireHeld&&fireCooldown<=0)shoot();
  rigRecoil=Math.max(0,rigRecoil-dt*5.5);
