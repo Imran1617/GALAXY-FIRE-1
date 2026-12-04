@@ -145,13 +145,22 @@ player.position.set(0,0,0);
 
 const bots=[];
 const botMat=new THREE.MeshStandardMaterial({color:0x8b3f36});
+const barBackMat=new THREE.MeshBasicMaterial({color:0x172027,depthTest:false,transparent:true,opacity:.9});
+const barFillMat=new THREE.MeshBasicMaterial({color:0x52e58c,depthTest:false});
+function makeHealthBar(){
+ const group=new THREE.Group();
+ const back=new THREE.Mesh(new THREE.PlaneGeometry(1.15,.12),barBackMat);back.position.z=0;back.renderOrder=20;group.add(back);
+ const fill=new THREE.Mesh(new THREE.PlaneGeometry(1.05,.065),barFillMat);fill.position.set(0,0,.012);fill.renderOrder=21;group.add(fill);
+ scene.add(group);return {group,fill};
+}
 for(let i=0;i<(modeKey === "clash_squad" ? 4 : 8);i++){
  const bot=new THREE.Group();scene.add(bot);
  part(bot,new THREE.CapsuleGeometry(.42,.86,4,8),botMat,0,1.05,0);
  part(bot,new THREE.SphereGeometry(.34,12,10),skin,0,1.95,0);
  part(bot,new THREE.BoxGeometry(.72,.16,.3),new THREE.MeshStandardMaterial({color:0xe6a44d}),0,1.58,0);
  bot.position.set((Math.random()-.5)*34,0,-12-Math.random()*26);
- bot.userData={hp:100,alive:true,phase:Math.random()*6};
+ const bar=makeHealthBar();
+ bot.userData={hp:100,alive:true,phase:Math.random()*6,healthBar:bar};
  bots.push(bot);
 }
 const raycaster=new THREE.Raycaster();
@@ -194,10 +203,13 @@ function shoot(){
  setTimeout(()=>{scene.remove(tracer);tracerGeometry.dispose();},75);
  if(hit){
   let obj=hit.object;while(obj.parent&&obj.parent!==scene)obj=obj.parent;
-  obj.userData.hp-=weapon.damage;
-  obj.scale.setScalar(Math.max(.55,obj.userData.hp/100));
+  obj.userData.hp=Math.max(0,obj.userData.hp-weapon.damage);
+  obj.userData.healthBar.fill.scale.x=Math.max(.001,obj.userData.hp/100);
+  obj.userData.healthBar.fill.position.x=-.525*(1-obj.userData.hp/100);
+  obj.userData.healthBar.fill.material.color.setHex(obj.userData.hp<=30?0xff554d:0x52e58c);
+  const crosshair=$("#crosshair");crosshair.style.filter="drop-shadow(0 0 5px #ffcf62)";setTimeout(()=>{crosshair.style.filter="";},110);
   if(obj.userData.hp<=0){
-   obj.userData.alive=false;scene.remove(obj);kills++;updateHud();
+   obj.userData.alive=false;scene.remove(obj);scene.remove(obj.userData.healthBar.group);kills++;updateHud();
    const drop=new THREE.Mesh(new THREE.BoxGeometry(.7,.45,.7),new THREE.MeshStandardMaterial({color:0x45e0a0,emissive:0x164c30}));
    drop.position.set(obj.position.x,.25,obj.position.z);scene.add(drop);loot.push(drop);
    if(kills===bots.length)finishMatch("AREA CLEAR — ALL HOSTILES ELIMINATED");
@@ -251,6 +263,7 @@ function animate(){
   if(!bot.userData.alive)return;
   const dx=player.position.x-bot.position.x,dz=player.position.z-bot.position.z,dist=Math.hypot(dx,dz);
   bot.rotation.y=Math.atan2(dx,dz);
+  const bar=bot.userData.healthBar.group;bar.position.set(bot.position.x,2.75,bot.position.z);bar.quaternion.copy(camera.quaternion);
   if(dist>4){bot.position.x+=dx/dist*dt*1.1;bot.position.z+=dz/dist*dt*1.1;}
   bot.userData.phase+=dt;
   if(dist<11&&Math.sin(bot.userData.phase*2.1)>.985){health=Math.max(0,health-2);updateHud();if(health===0)finishMatch("OPERATIVE DOWN — RESTART TO TRY AGAIN");}
