@@ -590,7 +590,7 @@ function updateHud(){
 function finishMatch(message){gameOver=true;fireHeld=false;$("#message").textContent=message;$("#restart").hidden=false;}
 function switchWeapon(){if(reload)return;weaponIndex=(weaponIndex+1)%weapons.length;ammo=weapons[weaponIndex].mag;reserve=weapons[weaponIndex].reserve;updateHud();}
 function shoot(){
- if(gameOver||reload||ammo<=0||fireCooldown>0)return;
+ if(insertion.active||gameOver||reload||ammo<=0||fireCooldown>0)return;
  const weapon=weapons[weaponIndex];
  ammo--;fireCooldown=1/weapon.rate;updateHud();playGunshot();
  const dir=new THREE.Vector3(0,0,-1).applyEuler(new THREE.Euler(pitch,yaw,0,"YXZ"));
