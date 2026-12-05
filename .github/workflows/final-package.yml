@@ -14,6 +14,7 @@ on:
       - 'icons/gf1.svg'
       - 'assets/galaxy_fire_operative_rigged_001.glb'
       - '.github/workflows/final-package.yml'
+      - '.github/workflows/final-package.yml'
   workflow_dispatch:
 
 permissions:
