@@ -56,6 +56,13 @@ The current tool session did not provide a deployed browser target or a controll
 - Passed in Chromium at a 390px mobile viewport: lobby title and primary buttons render; mode and map selections respond; side panel stays within viewport; Login opens PLAYER LOGIN; Create Account opens CREATE OPERATIVE with player-name field and correct submit label.
 - This verifies browser rendering and lobby UI interactions only. It does NOT verify real Supabase signup/login, actual practice gameplay/navigation, 3D model rendering/animation, combat/audio, matchmaking, wallet/admin, Android PWA installation, or offline behavior.
 
+## Guest practice navigation test (2026-12-06)
+- Extended the Chromium suite with a Play as Guest journey using Clash Squad + Shadowland.
+- GitHub Actions run: https://github.com/Imran1617/GALAXY-FIRE-1/actions/runs/47571171846
+- Run completed SUCCESS: 3 tests passed (16.2s).
+- The guest button navigated to `practice.html?map=shadowland&mode=clash_squad`; the practice canvas, guest-practice status, selected map/mode labels, movement joystick, and FIRE control were visible.
+- This confirms route and HUD/control visibility only. It does not yet prove the rendered 3D scene is visually correct, that controls move/shoot successfully, or that bots/combat/audio work.
+
 ## Step 4 status
-**PARTIAL — static package checks and 2 Chromium lobby smoke tests passed; full gameplay/backend/mobile-device verification remains open.**
+**PARTIAL — static package checks and 3 Chromium lobby/guest-navigation smoke tests passed; gameplay interaction/backend/mobile-device verification remains open.**
 Proceed to Step 5 only after the runtime test gate is resolved; user explicitly asked to keep deployment until after verification.
