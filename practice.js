@@ -722,7 +722,13 @@ async function connectOnlineRoom(){
  if(onlineState.channel){try{await supabase.removeChannel(onlineState.channel);}catch{}onlineState.channel=null;}
  const topic="match:"+onlineState.matchId;
  const channel=supabase.channel(topic,{config:{private:true}})
-  .on("broadcast",{event:"player_state"},()=>refreshMatchSnapshot());
+  .on("broadcast",{event:"player_state"},({payload})=>{
+   if(payload?.user_id&&payload.user_id!==onlineState.user?.id&&Number.isFinite(Number(payload.yaw))){
+    const remote=onlineState.remotePlayers.get(payload.user_id);
+    if(remote)remote.userData.targetYaw=Number(payload.yaw);
+   }
+   refreshMatchSnapshot();
+  });
  onlineState.channel=channel;
  await new Promise((resolve,reject)=>{
   let settled=false;
