@@ -771,12 +771,12 @@ function switchWeapon(){if(reload)return;weaponIndex=(weaponIndex+1)%weapons.len
 function shoot(){
  if(insertion.active||gameOver||reload||ammo<=0||fireCooldown>0)return;
  const weapon=weapons[weaponIndex];
- ammo--;fireCooldown=1/weapon.rate;updateHud();playGunshot();
+ ammo--;fireCooldown=onlineState.matchId?Math.max(1/weapon.rate,.46):1/weapon.rate;updateHud();playGunshot();
  const dir=new THREE.Vector3(0,0,-1).applyEuler(new THREE.Euler(pitch,yaw,0,"YXZ"));
  const origin=new THREE.Vector3().copy(player.position).add(new THREE.Vector3(0,1.65,0));
  raycaster.set(origin,dir);
  muzzle.visible=true;gun.position.z=-.76;rigRecoil=.12;setTimeout(()=>{muzzle.visible=false;},65);
- const targets=bots.filter(b=>b.userData.alive);
+ const targets=onlineState.matchId?[...onlineState.remotePlayers.values()]:bots.filter(b=>b.userData.alive);
  const hit=raycaster.intersectObjects(targets,true)[0];
  // A building wall blocks a shot even when an enemy mesh is behind it.
  const firstTarget=hit?hit.point:origin.clone().addScaledVector(dir,48);
@@ -789,6 +789,7 @@ function shoot(){
  setTimeout(()=>{scene.remove(tracer);tracerGeometry.dispose();},75);
  if(validHit){
   let obj=validHit.object;while(obj.parent&&obj.parent!==scene)obj=obj.parent;
+  if(onlineState.matchId){const targetId=obj.userData.userId;if(targetId)submitOnlineShot(targetId,{x:dir.x,y:0,z:dir.z});return;}
   obj.userData.hp=Math.max(0,obj.userData.hp-weapon.damage);
   obj.userData.healthBar.fill.scale.x=Math.max(.001,obj.userData.hp/100);
   obj.userData.healthBar.fill.position.x=-.525*(1-obj.userData.hp/100);
@@ -840,7 +841,7 @@ function animate(){
   camera.position.lerp(insertTarget.clone().add(insertOffset),.075);camera.lookAt(insertTarget);
   renderer.render(scene,camera);return;
  }
- updateSquadCommander(dt);
+ if(!onlineState.matchId)updateSquadCommander(dt);
  if(fireHeld&&fireCooldown<=0)shoot();
  rigRecoil=Math.max(0,rigRecoil-dt*5.5);
  gun.position.z=THREE.MathUtils.lerp(gun.position.z,-.55,.22);
@@ -880,7 +881,7 @@ function animate(){
  operativeRig.position.y=(moving?Math.abs(Math.sin(locomotionPhase*2))*.045:Math.sin(performance.now()*.0018)*.018)-(crouching?.28:0);
  operativeRig.rotation.z=THREE.MathUtils.lerp(operativeRig.rotation.z,moving?-side*.035:0,.12);
  operativeRig.rotation.x=THREE.MathUtils.lerp(operativeRig.rotation.x,aiming?-.025:0,.12);
- bots.forEach(bot=>{
+ if(!onlineState.matchId)bots.forEach(bot=>{
   if(!bot.userData.alive)return;
   const data=bot.userData;
   const playerDx=player.position.x-bot.position.x,playerDz=player.position.z-bot.position.z;
@@ -924,6 +925,11 @@ function animate(){
    else{reserve+=35;$("#message").textContent="AMMO COLLECTED +35 RESERVE";}
    updateHud();
   }
+ }
+ if(onlineState.matchId){
+  syncOnlineMovement();
+  if(performance.now()-onlineState.statePollAt>1100){onlineState.statePollAt=performance.now();refreshMatchSnapshot();}
+  onlineState.remotePlayers.forEach(actor=>{actor.position.x=THREE.MathUtils.lerp(actor.position.x,actor.userData.targetX,.28);actor.position.z=THREE.MathUtils.lerp(actor.position.z,actor.userData.targetZ,.28);actor.rotation.y=actor.userData.targetYaw;});
  }
  const target=new THREE.Vector3(player.position.x,player.position.y+(crouching?1.25:2.1),player.position.z);
  const distance=aiming?4.8:8;
