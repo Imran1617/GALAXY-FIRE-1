@@ -915,6 +915,11 @@ function animate(){
   magazine.position.y=1.34-(phase>.18&&phase<.72?.42*Math.sin(Math.PI*(phase-.18)/.54):0);
   gun.position.y=1.55+(phase>.2&&phase<.78?.12:0);
  }
+ if(onlineState.matchId){
+  if(!gameOver)syncOnlineMovement();
+  if(performance.now()-onlineState.statePollAt>1100){onlineState.statePollAt=performance.now();refreshMatchSnapshot();}
+  onlineState.remotePlayers.forEach(actor=>{actor.position.x=THREE.MathUtils.lerp(actor.position.x,actor.userData.targetX,.28);actor.position.z=THREE.MathUtils.lerp(actor.position.z,actor.userData.targetZ,.28);actor.rotation.y=actor.userData.targetYaw;});
+ }
  if(gameOver){renderer.render(scene,camera);return;}
  const forward=(keys.KeyW||keys.ArrowUp?-1:0)+(keys.KeyS||keys.ArrowDown?1:0)+joyVec.y;
  const side=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+joyVec.x;
@@ -988,11 +993,6 @@ function animate(){
    else{reserve+=35;$("#message").textContent="AMMO COLLECTED +35 RESERVE";}
    updateHud();
   }
- }
- if(onlineState.matchId){
-  syncOnlineMovement();
-  if(performance.now()-onlineState.statePollAt>1100){onlineState.statePollAt=performance.now();refreshMatchSnapshot();}
-  onlineState.remotePlayers.forEach(actor=>{actor.position.x=THREE.MathUtils.lerp(actor.position.x,actor.userData.targetX,.28);actor.position.z=THREE.MathUtils.lerp(actor.position.z,actor.userData.targetZ,.28);actor.rotation.y=actor.userData.targetYaw;});
  }
  const target=new THREE.Vector3(player.position.x,player.position.y+(crouching?1.25:2.1),player.position.z);
  const distance=aiming?4.8:8;
