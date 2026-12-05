@@ -794,7 +794,7 @@ function shoot(){
  setTimeout(()=>{scene.remove(tracer);tracerGeometry.dispose();},75);
  if(validHit){
   let obj=validHit.object;while(obj.parent&&obj.parent!==scene)obj=obj.parent;
-  if(onlineState.matchId){const targetId=obj.userData.userId;if(targetId)submitOnlineShot(targetId,{x:dir.x,y:0,z:dir.z});return;}
+  if(onlineState.matchId){const targetId=obj.userData.userId;if(targetId){const aimLength=Math.max(.001,Math.hypot(dir.x,dir.z));submitOnlineShot(targetId,{x:dir.x/aimLength,y:0,z:dir.z/aimLength});}return;}
   obj.userData.hp=Math.max(0,obj.userData.hp-weapon.damage);
   obj.userData.healthBar.fill.scale.x=Math.max(.001,obj.userData.hp/100);
   obj.userData.healthBar.fill.position.x=-.525*(1-obj.userData.hp/100);
