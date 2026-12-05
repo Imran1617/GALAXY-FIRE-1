@@ -731,6 +731,11 @@ async function submitOnlineShot(targetId,dir){
  if(data?.target&&onlineState.channel){
   await onlineState.channel.send({type:"broadcast",event:"player_state",payload:{user_id:targetId,health:data.target.health}});
  }
+ if(data?.self){health=data.self.health;updateHud();}
+ if(data?.round_ended){
+  $("#message").textContent="ROUND "+(data.round_number-1)+" COMPLETE";
+  if(data.round_winner)$("#squadStatus").textContent="ROUND "+(data.round_number-1)+" WINNER: TEAM "+data.round_winner;
+ }
  if(data?.match_status==="finished")finishMatch("SERVER CONFIRMED MATCH FINISHED");
  await refreshMatchSnapshot();
 }
