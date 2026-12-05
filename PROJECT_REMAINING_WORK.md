@@ -61,3 +61,14 @@ This is the agreed five-step completion plan. Do not upload to Cloudflare until 
 
 ### Next: Step 4 — Final ZIP verification
 Create the ZIP only when the prepared inventory is confirmed; run the full test suite together, fix failures, and rerun before Step 5 deployment.
+
+
+## Step 4 — Final ZIP verification (2026-12-06)
+
+- GitHub Actions packaging workflow added at `.github/workflows/final-package.yml`.
+- Latest workflow run `47570648982` completed successfully; JS syntax, manifest JSON, GLB v2 header/length, required file existence, ZIP creation and artifact upload all passed.
+- Built final deploy ZIP with exactly 9 root-level runtime files; no backups or development docs included.
+- ZIP integrity and local HTML asset references verified locally. SHA-256: `9d66d096001d6693881828c439926bbd5ea2990b057800d5b0c0d34a375aac39`.
+- Detailed record: `FINAL_PACKAGE_VERIFICATION.md`.
+- IMPORTANT: browser/mobile/gameplay integration tests (lobby controls, auth, guest practice, bots/combat/audio, BR/CS, multiplayer sync/reconnect, wallet/admin, PWA install/offline) have NOT been executed. No deployed browser target/runtime was available in this step. These are not marked passed.
+- Status: PARTIAL. Package exists and static checks pass; full Step 4 runtime verification remains open. Do not deploy to Cloudflare until runtime gate is addressed and user confirms next step.
