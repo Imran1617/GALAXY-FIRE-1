@@ -10,7 +10,7 @@ This is the agreed five-step completion plan. Do not upload to Cloudflare until 
 - Keep guest play as offline bot practice.
 - Preserve existing game systems and assets; no duplicate scene/model/loader.
 - Current work: integration pass committed to practice.js and practice.html; added secure gf1_get_match_state(uuid) RPC and migration. Backups saved under backups/2026-12-06/.
-- Additional refinements: wait for private Realtime subscription with timeout; retry an already-created match instead of losing it; queue-cancel race cleanup; Clash Squad round respawn/unfreeze handling; remote facing direction; server-confirmed elimination HUD count.
+- Additional refinements: wait for private Realtime subscription with timeout; retry an already-created match instead of losing it; queue-cancel race cleanup; Clash Squad round respawn/unfreeze handling; continue server snapshot polling after elimination so respawn can arrive; remote facing direction; server-confirmed elimination HUD count.
 - Status: implementation in progress; static code/schema review completed for the checked paths, but browser/runtime multiplayer is not verified. Current Supabase project has zero registered users, so authenticated multiplayer cannot yet be live-tested. Current database marks 3 maps active. Matchmaking currently needs the backend's full group size (48 BR / 8 CS) before a match goes live.
 
 ## 2. Final GitHub and Supabase audit
