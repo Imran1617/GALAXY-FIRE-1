@@ -667,7 +667,7 @@ function applyMatchSnapshot(snapshot){
  }
  const own=players.find(p=>p.user_id===onlineState.user?.id);
  if(own){
-  if(!onlineState.lastServerPosition)onlineState.lastServerPosition={x:own.x,z:own.z};
+  if(!onlineState.lastServerPosition){onlineState.lastServerPosition={x:own.x,z:own.z};player.position.x=own.x;player.position.z=own.z;}
   if(Number.isFinite(own.health)){health=own.health;updateHud();}
   if(own.health<=0)finishMatch("OPERATIVE ELIMINATED — MATCH OVER");
  }
