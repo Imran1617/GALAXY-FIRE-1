@@ -755,6 +755,9 @@ async function connectOnlineRoom(){
     }catch(error){settled=true;clearTimeout(timer);reject(error);}
    }else if(["CHANNEL_ERROR","TIMED_OUT","CLOSED"].includes(status)&&!settled){
     settled=true;clearTimeout(timer);reject(new Error("Realtime room "+status.toLowerCase()));
+   }else if(["CHANNEL_ERROR","TIMED_OUT","CLOSED"].includes(status)&&settled){
+    setOnlineButton("RECONNECT MATCH");
+    setOnlineMessage("MATCH CONNECTION LOST — TAP TO RECONNECT");
    }
   });
  });
