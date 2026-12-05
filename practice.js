@@ -781,6 +781,7 @@ async function submitOnlineShot(targetId,dir){
  if(data?.target&&onlineState.channel){
   await onlineState.channel.send({type:"broadcast",event:"player_state",payload:{user_id:targetId,health:data.target.health}});
  }
+ if(data?.target?.eliminated){kills++;playElimination();}
  if(data?.self){health=data.self.health;updateHud();}
  if(data?.round_ended){
   const completedRound=data.match_status==="finished"?data.round_number:data.round_number-1;
