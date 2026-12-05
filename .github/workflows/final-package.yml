@@ -27,9 +27,9 @@ jobs:
       - uses: actions/checkout@v4
       - name: Check JavaScript syntax
         run: |
-          node --check auth.js
-          node --check practice.js
-          node --check world-scene.js
+          node --input-type=module --check < auth.js
+          node --input-type=module --check < practice.js
+          node --input-type=module --check < world-scene.js
           node --check sw.js
       - name: Check manifest and GLB
         run: |
