@@ -1,0 +1,62 @@
+name: GF1 final package verification
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'index.html'
+      - 'practice.html'
+      - 'auth.js'
+      - 'practice.js'
+      - 'world-scene.js'
+      - 'manifest.webmanifest'
+      - 'sw.js'
+      - 'icons/gf1.svg'
+      - 'assets/galaxy_fire_operative_rigged_001.glb'
+      - '.github/workflows/final-package.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package-and-static-verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check JavaScript syntax
+        run: |
+          node --check auth.js
+          node --check practice.js
+          node --check world-scene.js
+          node --check sw.js
+      - name: Check manifest and GLB
+        run: |
+          python3 - <<'PY'
+          import json, pathlib, struct
+          manifest=json.loads(pathlib.Path('manifest.webmanifest').read_text())
+          assert manifest.get('name') and manifest.get('start_url')
+          glb=pathlib.Path('assets/galaxy_fire_operative_rigged_001.glb').read_bytes()
+          assert len(glb)>20 and glb[:4]==b'glTF'
+          version,total=struct.unpack_from('<II',glb,4)
+          assert version==2 and total==len(glb), (version,total,len(glb))
+          for p in ['index.html','practice.html','auth.js','practice.js','world-scene.js','manifest.webmanifest','sw.js','icons/gf1.svg']:
+              assert pathlib.Path(p).is_file(), p
+          print('Manifest valid; GLB v2 header and declared length valid; required files exist.')
+          PY
+      - name: Build deploy ZIP
+        run: |
+          mkdir -p dist
+          zip -q -r dist/GALAXY-FIRE-1-FINAL.zip \
+            index.html practice.html auth.js practice.js world-scene.js \
+            manifest.webmanifest sw.js icons/gf1.svg \
+            assets/galaxy_fire_operative_rigged_001.glb
+          unzip -t dist/GALAXY-FIRE-1-FINAL.zip
+          unzip -Z1 dist/GALAXY-FIRE-1-FINAL.zip | sort
+      - name: Upload verified deploy ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: GALAXY-FIRE-1-FINAL
+          path: dist/GALAXY-FIRE-1-FINAL.zip
+          if-no-files-found: error
+          retention-days: 30
