@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#090d18"><meta name="description" content="GALAXY FIRE 1 — original mobile battle royale">
+<link rel="manifest" href="./manifest.webmanifest">
 <title>GALAXY FIRE 1 | Battle Lobby</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.161.0/build/three.module.js"}}</script>
-<script type="module" src="https://cdn.jsdelivr.net/npm/@google/model-viewer@4.4.0/dist/model-viewer.min.js"></script>
 <script type="module" src="./world-scene.js?v=20261204-5"></script>
 <style>
 :root{--bg:#080c16;--panel:rgba(12,19,32,.78);--line:rgba(137,190,226,.2);--cyan:#57e6f4;--gold:#f5c76a;--white:#f5f7fb;--muted:#8b9aad}
@@ -35,8 +35,8 @@ model-viewer{position:relative;width:min(100%,620px);height:520px;background:tra
 .modal{position:fixed;inset:0;background:#02060dcc;z-index:20;display:none;place-items:center;padding:18px;backdrop-filter:blur(10px)}.modal.show{display:grid}.dialog{width:min(100%,430px);padding:25px;background:#101b2a;border:1px solid #66d9e577;box-shadow:0 20px 80px #000b}.dialog h2{font:900 32px 'Barlow Condensed';margin:0 0 8px}.dialog p{color:#a8b8c8;line-height:1.5}.dialog button{margin-top:12px;width:100%;padding:12px;background:#19374a;color:#e9f8ff;border:1px solid #57e6f4;font:700 16px Rajdhani}
 .dialog form{display:grid;gap:12px;margin-top:16px}.dialog label{display:grid;gap:5px;color:#9dd9e5;font-size:12px;letter-spacing:1px}.dialog input{width:100%;padding:12px;background:#07111e;color:#f5f7fb;border:1px solid #477184;font:600 16px Rajdhani}.dialog form button{margin-top:3px}#authFeedback{min-height:20px;margin:0;color:#f5c76a;font-size:14px}
 @media(max-width:850px){.stage{grid-template-columns:1fr;gap:4px;margin-top:0}.hero{min-height:390px;order:0}.hero model-viewer{height:400px;width:100%}.orbit{width:350px;height:350px}.side{max-width:560px;width:100%;margin:0 auto}.headline{font-size:58px}.hero-tag{bottom:12px}.footer{flex-wrap:wrap}}
-@media(max-width:440px){.top{height:65px;padding:0 13px}.brandname{font-size:20px}.emblem{width:34px;height:34px}.server{display:none}.currency{padding:7px 9px}.userbtn{padding:8px 10px}.headline{font-size:48px}.subline{font-size:14px}.hero{min-height:330px}.hero model-viewer{height:340px}.mode-card{padding:15px}.card-title{font-size:25px}.footer{font-size:10px}}
-.world-canvas{position:absolute;inset:0;width:100%;height:100%;z-index:1;opacity:.98;pointer-events:none}.hero{isolation:isolate}.hero:before{z-index:0}.orbit{z-index:1;pointer-events:none}.floor{z-index:1;pointer-events:none}.hero model-viewer{z-index:2}.hero-tag{z-index:3}.hero.reduced-motion .world-canvas{display:none}.hero model-viewer{display:block}
+@media(max-width:440px){.top{height:65px;padding:0 13px}.brandname{font-size:20px}.emblem{width:34px;height:34px}.server{display:none}.currency{padding:7px 9px}.userbtn{padding:8px 10px}.headline{font-size:48px}.subline{font-size:14px}.hero{min-height:330px}.mode-card{padding:15px}.card-title{font-size:25px}.footer{font-size:10px}}
+.world-canvas{position:absolute;inset:0;width:100%;height:100%;z-index:1;opacity:.98;pointer-events:none}.hero{isolation:isolate}.hero:before{z-index:0}.orbit{z-index:1;pointer-events:none}.floor{z-index:1;pointer-events:none}.hero-tag{z-index:3}.hero.reduced-motion .world-canvas{display:none}
 </style>
 </head>
 <body>
@@ -52,9 +52,7 @@ model-viewer{position:relative;width:min(100%,620px);height:520px;background:tra
  <section class="stage">
   <div class="hero">
    <div class="orbit"></div><div class="floor"></div>
-   <model-viewer id="heroModel" src="https://cdn.mint.gg/owned-artifacts/af27a7ef176f1df5fc1ef246c4d4e0c5d338b9e7d67ccea71a3c11860c159319" alt="GALAXY FIRE 1 3D soldier character" camera-controls auto-rotate auto-rotate-delay="0" rotation-per-second="12deg" shadow-intensity="1.2" exposure="1.05" environment-image="neutral" camera-orbit="0deg 78deg 3.1m" min-camera-orbit="auto auto 2.4m" max-camera-orbit="auto auto 4m" interaction-prompt="none">
-    <div slot="poster" style="color:#9db4c6;padding:25px">Loading 3D operative…</div>
-   </model-viewer>
+   
    <div class="hero-tag"><strong>OPERATIVE // 001</strong>GALAXY FIRE COMBAT UNIT</div>
   </div>
   <aside class="side">
@@ -85,4 +83,9 @@ model-viewer{position:relative;width:min(100%,620px);height:520px;background:tra
 </div>
 <div class="modal" id="modal"><div class="dialog"><h2 id="modalTitle">BATTLE LOBBY</h2><p id="modalText">Your selection is ready.</p><form id="authForm" hidden><label id="nameLabel">PLAYER NAME<input id="authName" maxlength="24" autocomplete="nickname" placeholder="Your in-game name"></label><label>EMAIL<input id="authEmail" type="email" required autocomplete="email" placeholder="name@example.com"></label><label>PASSWORD<input id="authPassword" type="password" required minlength="8" autocomplete="current-password" placeholder="At least 8 characters"></label><p id="authFeedback" role="status" aria-live="polite"></p><button id="authSubmit" type="submit">LOGIN</button></form><button id="closeModal" type="button">CLOSE</button></div></div>
 <script type="module" src="./auth.js?v=20261204-4"></script>
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(error => console.warn("GALAXY FIRE 1 offline shell registration failed", error)));
+}
+</script>
 </body></html>
