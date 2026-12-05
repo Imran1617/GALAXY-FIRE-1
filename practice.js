@@ -566,7 +566,7 @@ function getTacticalTarget(bot,playerTarget,playerDist,hasLOS){
 const onlineState = {
  session:null,user:null,matchId:null,channel:null,queueing:false,queueToken:0,
  movePending:false,lastMoveAt:0,lastServerPosition:null,statePollAt:0,
- remotePlayers:new Map(),lastQueueMessage:""
+ remotePlayers:new Map(),lastQueueMessage:"",lastRoundNumber:null
 };
 const onlineButton=$("#onlineToggle");
 const onlineStatus=$("#onlineStatus");
@@ -632,6 +632,7 @@ async function startOnlineMatch(){
   onlineState.queueing=true;const token=++onlineState.queueToken;
   setOnlineButton("CANCEL SEARCH");setOnlineMessage("SECURE MATCHMAKING — CONNECTING…");
   await gatewayAction("queue_join",{mode:modeKey,map_key:mapKey,region:"asia"});
+  if(!onlineState.queueing||token!==onlineState.queueToken){try{await gatewayAction("queue_leave");}catch{}return;}
   while(onlineState.queueing&&token===onlineState.queueToken){
    const processed=await gatewayAction("process_matchmaking",{mode:modeKey,map_key:mapKey,region:"asia"});
    if(processed.result?.status==="map_unavailable")throw new Error("Selected map online unavailable hai.");
@@ -691,13 +692,20 @@ function applyMatchSnapshot(snapshot){
  for(const remote of players){
   updateRemotePlayer({user_id:remote.user_id,x:remote.x,z:remote.z,health:remote.health});
  }
+ const match=snapshot?.match;
+ const roundChanged=!!(match&&onlineState.lastRoundNumber!==null&&match.round_number!==onlineState.lastRoundNumber);
  const own=players.find(p=>p.user_id===onlineState.user?.id);
  if(own){
-  if(!onlineState.lastServerPosition){onlineState.lastServerPosition={x:own.x,z:own.z};player.position.x=own.x;player.position.z=own.z;}
+  if(!onlineState.lastServerPosition){
+   onlineState.lastServerPosition={x:own.x,z:own.z};player.position.x=own.x;player.position.z=own.z;
+  }else if(roundChanged&&modeKey==="clash_squad"&&match?.status==="live"){
+   onlineState.lastServerPosition={x:own.x,z:own.z};player.position.x=own.x;player.position.z=own.z;
+   health=own.health;gameOver=false;$("#restart").hidden=true;$("#message").textContent="NEW ROUND — DEPLOY";
+  }
   if(Number.isFinite(own.health)){health=own.health;updateHud();}
   if(own.health<=0)finishMatch("OPERATIVE ELIMINATED — MATCH OVER");
  }
- const match=snapshot?.match;
+ if(match?.round_number!==undefined)onlineState.lastRoundNumber=match.round_number;
  if(match?.status==="finished")finishMatch(modeKey==="clash_squad"?"CLASH SQUAD MATCH FINISHED":"BATTLE ROYALE MATCH FINISHED");
  if(match){const score=$("#squadStatus");if(score&&modeKey==="clash_squad")score.textContent="ROUND "+match.round_number+" · "+match.team1_round_wins+" — "+match.team2_round_wins;}
 }
@@ -769,8 +777,9 @@ async function submitOnlineShot(targetId,dir){
  }
  if(data?.self){health=data.self.health;updateHud();}
  if(data?.round_ended){
-  $("#message").textContent="ROUND "+(data.round_number-1)+" COMPLETE";
-  if(data.round_winner)$("#squadStatus").textContent="ROUND "+(data.round_number-1)+" WINNER: TEAM "+data.round_winner;
+  const completedRound=data.match_status==="finished"?data.round_number:data.round_number-1;
+  $("#message").textContent="ROUND "+completedRound+" COMPLETE";
+  if(data.round_winner)$("#squadStatus").textContent="ROUND "+completedRound+" WINNER: TEAM "+data.round_winner;
  }
  if(data?.match_status==="finished")finishMatch("SERVER CONFIRMED MATCH FINISHED");
  await refreshMatchSnapshot();
