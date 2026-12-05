@@ -47,6 +47,8 @@ test('Play as Guest opens the selected offline practice battlefield', async ({ p
   await expect(page.locator('#message')).toContainText('LANDING COMPLETE', { timeout: 18000 });
   await page.waitForTimeout(700);
   await page.screenshot({ path: 'artifacts/galaxy-fire-1-guest-practice.png', fullPage: true });
+  await expect.poll(async () => Number(await page.locator('#health').textContent()), { timeout: 35000, intervals: [500, 1000, 1500] }).toBeLessThan(100);
+  await expect(page.locator('#message')).toContainText('UNDER FIRE');
   const ammoBefore = await page.locator('#ammo').textContent();
   await page.locator('#fire').click();
   const ammoAfter = await page.locator('#ammo').textContent();
