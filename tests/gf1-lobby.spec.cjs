@@ -1,0 +1,32 @@
+const { test, expect } = require('@playwright/test');
+
+test('lobby renders and game mode/map selections respond', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('http://127.0.0.1:4173/index.html', { waitUntil: 'domcontentloaded' });
+  await expect(page).toHaveTitle(/GALAXY FIRE 1/);
+  await expect(page.locator('#playBtn')).toBeVisible();
+  await expect(page.locator('#loginBtn')).toBeVisible();
+  await expect(page.locator('#createBtn')).toBeVisible();
+  await expect(page.locator('.mode')).toHaveCount(2);
+  await page.locator('[data-mode="clash_squad"]').click();
+  await expect(page.locator('[data-mode="clash_squad"]')).toHaveClass(/active/);
+  await page.locator('[data-map="sunfall"]').click();
+  await expect(page.locator('[data-map="sunfall"]')).toHaveClass(/active/);
+  const lobby = await page.locator('.side').boundingBox();
+  expect(lobby).not.toBeNull();
+  expect(lobby.x).toBeGreaterThanOrEqual(0);
+  expect(lobby.x + lobby.width).toBeLessThanOrEqual(391);
+});
+
+test('login and create-account dialogs open from the lobby', async ({ page }) => {
+  await page.goto('http://127.0.0.1:4173/index.html', { waitUntil: 'domcontentloaded' });
+  await page.locator('#loginBtn').click();
+  await expect(page.locator('#modal')).toHaveClass(/show/);
+  await expect(page.locator('#modalTitle')).toHaveText('PLAYER LOGIN');
+  await expect(page.locator('#authForm')).toBeVisible();
+  await page.locator('#closeModal').click();
+  await page.locator('#createBtn').click();
+  await expect(page.locator('#modalTitle')).toHaveText('CREATE OPERATIVE');
+  await expect(page.locator('#nameLabel')).toBeVisible();
+  await expect(page.locator('#authSubmit')).toHaveText('CREATE ACCOUNT');
+});
