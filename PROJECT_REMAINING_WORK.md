@@ -56,7 +56,7 @@ This is the agreed five-step completion plan. Do not upload to Cloudflare until 
 - Preserved the existing pre-audit backups for lobby HTML, world scene, practice runtime, and matchmaking gateway.
 - Saved a live Supabase migration-ledger response and schema/security metadata snapshot to `backups/2026-12-06/supabase-production-metadata.md`. This is metadata only, not a full database/data backup; no live data was changed.
 - Added `FINAL_PACKAGING_CHECKLIST.md` defining exact deployment files, exclusions, configuration cautions, and Step 4 verification gates.
-- Final ZIP NOT created. Step 4 tests NOT run. Cloudflare NOT deployed.
+- Correction recorded in Step 4 below: final ZIP was subsequently built and verified. Cloudflare remains NOT deployed.
 - CDN-dependent Three.js/Supabase loading and full offline behavior remain explicit Step 4 verification items.
 
 ### Next: Step 4 — Final ZIP verification
@@ -71,4 +71,7 @@ Create the ZIP only when the prepared inventory is confirmed; run the full test 
 - ZIP integrity and local HTML asset references verified locally. SHA-256: `9d66d096001d6693881828c439926bbd5ea2990b057800d5b0c0d34a375aac39`.
 - Detailed record: `FINAL_PACKAGE_VERIFICATION.md`.
 - IMPORTANT: browser/mobile/gameplay integration tests (lobby controls, auth, guest practice, bots/combat/audio, BR/CS, multiplayer sync/reconnect, wallet/admin, PWA install/offline) have NOT been executed. No deployed browser target/runtime was available in this step. These are not marked passed.
-- Status: PARTIAL. Package exists and static checks pass; full Step 4 runtime verification remains open. Do not deploy to Cloudflare until runtime gate is addressed and user confirms next step.
+- Added local Chromium/Playwright browser smoke tests in .github/workflows/browser-smoke.yml and tests/gf1-lobby.spec.cjs (not part of deploy ZIP).
+- Browser workflow run 47570902213 completed SUCCESS. Both tests passed: responsive 390px lobby rendering + mode/map selection, and Login/Create Account modal behavior. Detailed results are in FINAL_PACKAGE_VERIFICATION.md.
+- These are lobby UI smoke tests only; real Supabase auth, practice gameplay, GLB animation, bots/combat/audio, BR/CS multiplayer, wallet/admin, Android PWA and offline behavior remain unverified.
+- Status: PARTIAL. Static package checks and lobby browser smoke tests pass; full Step 4 runtime verification remains open. Do not deploy to Cloudflare until remaining tests are addressed and user confirms next step.
