@@ -49,6 +49,13 @@ No backup folders, work registers, migration source files, or workflow files are
 
 The current tool session did not provide a deployed browser target or a controllable browser runtime for this un-deployed package. Therefore these gameplay/browser checks have not been executed. No Cloudflare deployment was made, and no claim of full gameplay pass is made.
 
+## Additional browser smoke tests (2026-12-06)
+- Added `.github/workflows/browser-smoke.yml` and `tests/gf1-lobby.spec.cjs`; these development/test files are not included in the 9-file deploy ZIP.
+- GitHub Actions run: https://github.com/Imran1617/GALAXY-FIRE-1/actions/runs/47570902213
+- Run conclusion: SUCCESS. Chromium installed; local static server started; Playwright ran 2 tests and both passed (2 passed, 8.8s).
+- Passed in Chromium at a 390px mobile viewport: lobby title and primary buttons render; mode and map selections respond; side panel stays within viewport; Login opens PLAYER LOGIN; Create Account opens CREATE OPERATIVE with player-name field and correct submit label.
+- This verifies browser rendering and lobby UI interactions only. It does NOT verify real Supabase signup/login, actual practice gameplay/navigation, 3D model rendering/animation, combat/audio, matchmaking, wallet/admin, Android PWA installation, or offline behavior.
+
 ## Step 4 status
-**PARTIAL — package built and static package verification passed; full runtime gameplay verification remains open.**
+**PARTIAL — static package checks and 2 Chromium lobby smoke tests passed; full gameplay/backend/mobile-device verification remains open.**
 Proceed to Step 5 only after the runtime test gate is resolved; user explicitly asked to keep deployment until after verification.
