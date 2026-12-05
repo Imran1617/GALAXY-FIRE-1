@@ -866,7 +866,8 @@ function animate(){
  if(gameOver){renderer.render(scene,camera);return;}
  const forward=(keys.KeyW||keys.ArrowUp?-1:0)+(keys.KeyS||keys.ArrowDown?1:0)+joyVec.y;
  const side=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+joyVec.x;
- const speed=crouching?3.2:((keys.ShiftLeft||sprinting)?9:6);
+ const localSpeed=crouching?3.2:((keys.ShiftLeft||sprinting)?9:6);
+ const speed=onlineState.matchId?Math.min(localSpeed,7):localSpeed;
  const move=new THREE.Vector3(side,0,forward);
  if(move.length()>1)move.normalize();
  move.applyAxisAngle(new THREE.Vector3(0,1,0),yaw);
