@@ -584,7 +584,7 @@ async function getOnlineSession(){
  return onlineState.session;
 }
 async function gatewayAction(action,extra={}){
- const session=onlineState.session||await getOnlineSession();
+ const session=await getOnlineSession();
  if(!session?.access_token)throw new Error("Online battle ke liye pehle lobby se login karein. Guest practice offline rahegi.");
  const response=await fetch(SUPABASE_URL+"/functions/v1/gf1-matchmaking-gateway",{
   method:"POST",
@@ -622,6 +622,7 @@ async function startOnlineMatch(){
     if(startError)throw startError;
     if(startData?.status!=="live")throw new Error("Server ne match live confirm nahi kiya.");
     await connectOnlineRoom();
+    bots.forEach(bot=>{bot.visible=false;bot.userData.healthBar.group.visible=false;});
     onlineState.queueing=false;
     setOnlineMessage(modeKey==="clash_squad"?"CLASH SQUAD 4V4 — LIVE":"BATTLE ROYALE — LIVE");
     $("#message").textContent="ONLINE SERVER CONNECTED — OPERATIVE DEPLOYED";
