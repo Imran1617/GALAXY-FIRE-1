@@ -685,7 +685,7 @@ async function connectOnlineRoom(){
  await supabase.realtime.setAuth(onlineState.session.access_token);
  const topic="match:"+onlineState.matchId;
  onlineState.channel=supabase.channel(topic,{config:{private:true}})
-  .on("broadcast",{event:"player_state"},({payload})=>updateRemotePlayer(payload))
+  .on("broadcast",{event:"player_state"},()=>refreshMatchSnapshot())
   .subscribe(async status=>{
    if(status==="SUBSCRIBED"){
     await onlineState.channel.send({type:"broadcast",event:"player_state",payload:{user_id:onlineState.user.id,x:player.position.x,z:player.position.z,yaw}});
