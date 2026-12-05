@@ -37,5 +37,15 @@ jobs:
           done
           cat /tmp/gf1-server.log
           exit 1
-      - name: Run lobby browser tests
-        run: npx playwright test tests/gf1-lobby.spec.cjs --reporter=line
+      - name: Run lobby and gameplay smoke tests
+        run: |
+          mkdir -p artifacts
+          npx playwright test tests/gf1-lobby.spec.cjs --reporter=line
+      - name: Upload real browser screenshot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: GF1-REAL-GAME-BROWSER-SCREENSHOT
+          path: artifacts/galaxy-fire-1-guest-practice.png
+          if-no-files-found: warn
+          retention-days: 7
