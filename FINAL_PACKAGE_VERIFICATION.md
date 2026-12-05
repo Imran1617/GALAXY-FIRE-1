@@ -63,6 +63,14 @@ The current tool session did not provide a deployed browser target or a controll
 - The guest button navigated to `practice.html?map=shadowland&mode=clash_squad`; the practice canvas, guest-practice status, selected map/mode labels, movement joystick, and FIRE control were visible.
 - This confirms route and HUD/control visibility only. It does not yet prove the rendered 3D scene is visually correct, that controls move/shoot successfully, or that bots/combat/audio work.
 
+## Real guest gameplay browser test + screenshot (2026-12-06)
+- Extended Playwright test to wait for the scripted parachute landing, then capture a full-page screenshot from the actual running Three.js game canvas and HUD.
+- After landing, Playwright clicked FIRE and verified ammo count changed; it dragged the movement joystick and verified the stick position changed.
+- GitHub Actions run: https://github.com/Imran1617/GALAXY-FIRE-1/actions/runs/47571671179
+- Result: SUCCESS, 3 tests passed (23.4s). The guest test confirmed the landing transition, firing input/ammo decrement and joystick input response.
+- Screenshot artifact: https://github.com/Imran1617/GALAXY-FIRE-1/actions/runs/47571671179/artifacts/15953859807 (retained 7 days). This is a real Chromium capture of the locally running game, not a concept illustration; it shows the deployed operative after landing with the practice HUD and controls.
+- Remaining limits: no physical Android handset test, no confirmed bot elimination/target damage, no real Supabase sign-in or multiplayer session, no independent audio quality verification, and no wallet/admin test.
+
 ## Step 4 status
-**PARTIAL — static package checks and 3 Chromium lobby/guest-navigation smoke tests passed; gameplay interaction/backend/mobile-device verification remains open.**
+**PARTIAL — static checks plus 3 Chromium tests pass, including actual guest landing, fire-ammo response, joystick response and a real gameplay screenshot; backend multiplayer and Android device verification remain open.**
 Proceed to Step 5 only after the runtime test gate is resolved; user explicitly asked to keep deployment until after verification.
