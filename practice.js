@@ -596,8 +596,30 @@ async function gatewayAction(action,extra={}){
  return result;
 }
 function delay(ms){return new Promise(resolve=>setTimeout(resolve,ms));}
+async function completeOnlineConnection(){
+ const {data:startData,error:startError}=await supabase.rpc("gf1_start_match_if_ready",{p_match_id:onlineState.matchId});
+ if(startError)throw startError;
+ if(startData?.status!=="live")throw new Error("Server ne match live confirm nahi kiya.");
+ await connectOnlineRoom();
+ bots.forEach(bot=>{bot.visible=false;bot.userData.healthBar.group.visible=false;});
+ onlineState.queueing=false;
+ setOnlineButton("ONLINE CONNECTED",true);
+ setOnlineMessage(modeKey==="clash_squad"?"CLASH SQUAD 4V4 — LIVE":"BATTLE ROYALE — LIVE");
+ $("#message").textContent="ONLINE SERVER CONNECTED — OPERATIVE DEPLOYED";
+}
 async function startOnlineMatch(){
- if(onlineState.matchId){setOnlineMessage("ONLINE MATCH CONNECTED");return;}
+ if(onlineState.matchId){
+  if(onlineState.channel?.state==="joined"){setOnlineMessage("ONLINE MATCH CONNECTED");return;}
+  try{
+   setOnlineButton("RECONNECTING…",true);setOnlineMessage("RESTORING MATCH CONNECTION…");
+   await getOnlineSession();
+   await completeOnlineConnection();
+  }catch(error){
+   setOnlineButton("RETRY MATCH CONNECTION");
+   setOnlineMessage("MATCH FOUND — RECONNECT REQUIRED: "+(error?.message||"Connection failed"));
+  }
+  return;
+ }
  if(onlineState.queueing){
   onlineState.queueToken++;
   try{await gatewayAction("queue_leave");}catch{}
@@ -617,24 +639,23 @@ async function startOnlineMatch(){
    const queue=status.status||{};
    if(queue.status==="matched"&&queue.match_id){
     onlineState.matchId=queue.match_id;
-    setOnlineMessage("MATCH FOUND — STARTING SERVER");setOnlineButton("ONLINE CONNECTED",true);
-    const {data:startData,error:startError}=await supabase.rpc("gf1_start_match_if_ready",{p_match_id:onlineState.matchId});
-    if(startError)throw startError;
-    if(startData?.status!=="live")throw new Error("Server ne match live confirm nahi kiya.");
-    await connectOnlineRoom();
-    bots.forEach(bot=>{bot.visible=false;bot.userData.healthBar.group.visible=false;});
-    onlineState.queueing=false;
-    setOnlineMessage(modeKey==="clash_squad"?"CLASH SQUAD 4V4 — LIVE":"BATTLE ROYALE — LIVE");
-    $("#message").textContent="ONLINE SERVER CONNECTED — OPERATIVE DEPLOYED";
+    setOnlineMessage("MATCH FOUND — STARTING SERVER");setOnlineButton("CONNECTING…",true);
+    await completeOnlineConnection();
     return;
    }
-   const found=processed.result?.players??processed.result?.players_found;
+   const found=processed.result?.players??processed.result?.players_found??queue.players;
    const target=processed.result?.target??(modeKey==="clash_squad"?8:48);
    setOnlineMessage("MATCHMAKING — "+(Number.isFinite(found)?found:0)+" / "+target+" PLAYERS");
    await delay(2500);
   }
  }catch(error){
-  onlineState.queueing=false;setOnlineButton("FIND ONLINE MATCH");
+  onlineState.queueing=false;
+  if(!onlineState.matchId){
+   try{await gatewayAction("queue_leave");}catch{}
+   setOnlineButton("FIND ONLINE MATCH");
+  }else{
+   setOnlineButton("RETRY MATCH CONNECTION");
+  }
   setOnlineMessage("ONLINE ERROR: "+(error?.message||"Connection failed"));
  }
 }
@@ -687,18 +708,33 @@ async function refreshMatchSnapshot(){
  applyMatchSnapshot(data);
 }
 async function connectOnlineRoom(){
+ if(!onlineState.session?.access_token)await getOnlineSession();
+ if(!onlineState.session?.access_token)throw new Error("Player session expired. Please sign in again.");
  await supabase.realtime.setAuth(onlineState.session.access_token);
+ if(onlineState.channel){try{await supabase.removeChannel(onlineState.channel);}catch{}onlineState.channel=null;}
  const topic="match:"+onlineState.matchId;
- onlineState.channel=supabase.channel(topic,{config:{private:true}})
-  .on("broadcast",{event:"player_state"},()=>refreshMatchSnapshot())
-  .subscribe(async status=>{
-   if(status==="SUBSCRIBED"){
-    await onlineState.channel.send({type:"broadcast",event:"player_state",payload:{user_id:onlineState.user.id,x:player.position.x,z:player.position.z,yaw}});
-    await refreshMatchSnapshot();
+ const channel=supabase.channel(topic,{config:{private:true}})
+  .on("broadcast",{event:"player_state"},()=>refreshMatchSnapshot());
+ onlineState.channel=channel;
+ await new Promise((resolve,reject)=>{
+  let settled=false;
+  const timer=setTimeout(()=>{
+   if(!settled){settled=true;reject(new Error("Realtime room connection timed out"));}
+  },12000);
+  channel.subscribe(async status=>{
+   if(status==="SUBSCRIBED"&&!settled){
+    try{
+     await channel.send({type:"broadcast",event:"player_state",payload:{user_id:onlineState.user.id,x:player.position.x,z:player.position.z,yaw}});
+     const snapshot=await supabase.rpc("gf1_get_match_state",{p_match_id:onlineState.matchId});
+     if(snapshot.error)throw snapshot.error;
+     applyMatchSnapshot(snapshot.data);
+     settled=true;clearTimeout(timer);resolve();
+    }catch(error){settled=true;clearTimeout(timer);reject(error);}
+   }else if(["CHANNEL_ERROR","TIMED_OUT","CLOSED"].includes(status)&&!settled){
+    settled=true;clearTimeout(timer);reject(new Error("Realtime room "+status.toLowerCase()));
    }
   });
- const snapshot=await supabase.rpc("gf1_get_match_state",{p_match_id:onlineState.matchId});
- if(!snapshot.error)applyMatchSnapshot(snapshot.data);
+ });
 }
 async function syncOnlineMovement(force=false){
  if(!onlineState.matchId||onlineState.movePending||gameOver)return;
