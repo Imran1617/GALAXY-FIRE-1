@@ -30,3 +30,18 @@ test('login and create-account dialogs open from the lobby', async ({ page }) =>
   await expect(page.locator('#nameLabel')).toBeVisible();
   await expect(page.locator('#authSubmit')).toHaveText('CREATE ACCOUNT');
 });
+
+test('Play as Guest opens the selected offline practice battlefield', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('http://127.0.0.1:4173/index.html', { waitUntil: 'domcontentloaded' });
+  await page.locator('[data-mode="clash_squad"]').click();
+  await page.locator('[data-map="shadowland"]').click();
+  await page.locator('#playBtn').click();
+  await expect(page).toHaveURL(/practice\.html\?map=shadowland&mode=clash_squad/, { timeout: 12000 });
+  await expect(page.locator('#game')).toBeVisible();
+  await expect(page.locator('#onlineStatus')).toContainText('GUEST PRACTICE');
+  await expect(page.locator('#mapLabel')).toHaveText('SHADOWLAND');
+  await expect(page.locator('#modeLabel')).toHaveText('CLASH SQUAD');
+  await expect(page.locator('#joy')).toBeVisible();
+  await expect(page.locator('#fire')).toBeVisible();
+});
