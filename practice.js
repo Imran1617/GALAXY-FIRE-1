@@ -1,4 +1,9 @@
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.161.0/build/three.module.js";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.117.1";
+
+const SUPABASE_URL = "https://alyzpwzhsfdfzcvburlp.supabase.co";
+const SUPABASE_KEY = "sb_publishable_GWgCa4ROhkEoVLwgGnSU4Q_xGu44qVL";
+const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const $ = (selector) => document.querySelector(selector);
 
@@ -555,6 +560,179 @@ function getTacticalTarget(bot,playerTarget,playerDist,hasLOS){
  const squadSlot=index%4;
  return playerTarget.clone().addScaledVector(tangent,(squadSlot-1.5)*2.1).addScaledVector(radial,3.2+(squadSlot%2)*1.2);
 }
+
+
+// --- GALAXY FIRE 1 authenticated multiplayer bridge ---
+const onlineState = {
+ session:null,user:null,matchId:null,channel:null,queueing:false,queueToken:0,
+ movePending:false,lastMoveAt:0,lastServerPosition:null,statePollAt:0,
+ remotePlayers:new Map(),lastQueueMessage:""
+};
+const onlineButton=$("#onlineToggle");
+const onlineStatus=$("#onlineStatus");
+function setOnlineMessage(message){
+ if(onlineStatus)onlineStatus.textContent=message;
+}
+function setOnlineButton(label,disabled=false){
+ if(onlineButton){onlineButton.textContent=label;onlineButton.disabled=disabled;}
+}
+async function getOnlineSession(){
+ const {data,error}=await supabase.auth.getSession();
+ if(error)throw error;
+ onlineState.session=data.session;
+ onlineState.user=data.session?.user||null;
+ return onlineState.session;
+}
+async function gatewayAction(action,extra={}){
+ const session=onlineState.session||await getOnlineSession();
+ if(!session?.access_token)throw new Error("Online battle ke liye pehle lobby se login karein. Guest practice offline rahegi.");
+ const response=await fetch(SUPABASE_URL+"/functions/v1/gf1-matchmaking-gateway",{
+  method:"POST",
+  headers:{"Content-Type":"application/json","apikey":SUPABASE_KEY,"Authorization":"Bearer "+session.access_token},
+  body:JSON.stringify({action,...extra})
+ });
+ let result={};try{result=await response.json();}catch{}
+ if(!response.ok)throw new Error(result.error||"Matchmaking service unavailable");
+ return result;
+}
+function delay(ms){return new Promise(resolve=>setTimeout(resolve,ms));}
+async function startOnlineMatch(){
+ if(onlineState.matchId){setOnlineMessage("ONLINE MATCH CONNECTED");return;}
+ if(onlineState.queueing){
+  onlineState.queueToken++;
+  try{await gatewayAction("queue_leave");}catch{}
+  onlineState.queueing=false;setOnlineButton("FIND ONLINE MATCH");setOnlineMessage("MATCHMAKING CANCELLED");return;
+ }
+ try{
+  const session=await getOnlineSession();
+  if(!session?.user)throw new Error("Login zaroori hai. Lobby mein LOGIN karein; guest mode offline bots ke liye hai.");
+  if(!["lion_island","sunfall","shadowland"].includes(mapKey))throw new Error("Selected map abhi online matchmaking ke liye active nahi. Lion Island, Sunfall ya Shadowland select karein.");
+  onlineState.queueing=true;const token=++onlineState.queueToken;
+  setOnlineButton("CANCEL SEARCH");setOnlineMessage("SECURE MATCHMAKING — CONNECTING…");
+  await gatewayAction("queue_join",{mode:modeKey,map_key:mapKey,region:"asia"});
+  while(onlineState.queueing&&token===onlineState.queueToken){
+   const processed=await gatewayAction("process_matchmaking",{mode:modeKey,map_key:mapKey,region:"asia"});
+   if(processed.result?.status==="map_unavailable")throw new Error("Selected map online unavailable hai.");
+   const status=await gatewayAction("queue_status");
+   const queue=status.status||{};
+   if(queue.status==="matched"&&queue.match_id){
+    onlineState.matchId=queue.match_id;
+    setOnlineMessage("MATCH FOUND — STARTING SERVER");setOnlineButton("ONLINE CONNECTED",true);
+    const {data:startData,error:startError}=await supabase.rpc("gf1_start_match_if_ready",{p_match_id:onlineState.matchId});
+    if(startError)throw startError;
+    if(startData?.status!=="live")throw new Error("Server ne match live confirm nahi kiya.");
+    await connectOnlineRoom();
+    onlineState.queueing=false;
+    setOnlineMessage(modeKey==="clash_squad"?"CLASH SQUAD 4V4 — LIVE":"BATTLE ROYALE — LIVE");
+    $("#message").textContent="ONLINE SERVER CONNECTED — OPERATIVE DEPLOYED";
+    return;
+   }
+   const found=processed.result?.players??processed.result?.players_found;
+   const target=processed.result?.target??(modeKey==="clash_squad"?8:48);
+   setOnlineMessage("MATCHMAKING — "+(Number.isFinite(found)?found:0)+" / "+target+" PLAYERS");
+   await delay(2500);
+  }
+ }catch(error){
+  onlineState.queueing=false;setOnlineButton("FIND ONLINE MATCH");
+  setOnlineMessage("ONLINE ERROR: "+(error?.message||"Connection failed"));
+ }
+}
+function createRemoteOperative(userId){
+ const group=new THREE.Group();
+ const bodyMat=new THREE.MeshStandardMaterial({color:0x8a4bd1,roughness:.72});
+ const trimMat=new THREE.MeshStandardMaterial({color:0x42d9e8,emissive:0x123c48});
+ const headMat=new THREE.MeshStandardMaterial({color:0xb98565});
+ const body=new THREE.Mesh(new THREE.CapsuleGeometry(.39,.82,4,8),bodyMat);body.position.y=1.05;body.castShadow=true;group.add(body);
+ const head=new THREE.Mesh(new THREE.SphereGeometry(.31,12,10),headMat);head.position.y=1.91;head.castShadow=true;group.add(head);
+ const chest=new THREE.Mesh(new THREE.BoxGeometry(.68,.2,.34),trimMat);chest.position.set(0,1.48,-.03);group.add(chest);
+ group.userData={userId,targetX:0,targetZ:0,targetYaw:0,health:100};
+ scene.add(group);onlineState.remotePlayers.set(userId,group);return group;
+}
+function updateRemotePlayer(payload){
+ if(!payload||payload.user_id===onlineState.user?.id||!payload.user_id)return;
+ let actor=onlineState.remotePlayers.get(payload.user_id);
+ if(!actor)actor=createRemoteOperative(payload.user_id);
+ const data=actor.userData;
+ if(Number.isFinite(Number(payload.x)))data.targetX=Number(payload.x);
+ if(Number.isFinite(Number(payload.z)))data.targetZ=Number(payload.z);
+ if(Number.isFinite(Number(payload.yaw)))data.targetYaw=Number(payload.yaw);
+ if(Number.isFinite(Number(payload.health)))data.health=Number(payload.health);
+ if(data.health<=0){scene.remove(actor);onlineState.remotePlayers.delete(payload.user_id);}
+}
+function applyMatchSnapshot(snapshot){
+ const players=snapshot?.players||[];
+ for(const remote of players){
+  updateRemotePlayer({user_id:remote.user_id,x:remote.x,z:remote.z,health:remote.health});
+ }
+ const own=players.find(p=>p.user_id===onlineState.user?.id);
+ if(own){
+  if(!onlineState.lastServerPosition)onlineState.lastServerPosition={x:own.x,z:own.z};
+  if(Number.isFinite(own.health)){health=own.health;updateHud();}
+  if(own.health<=0)finishMatch("OPERATIVE ELIMINATED — MATCH OVER");
+ }
+ const match=snapshot?.match;
+ if(match?.status==="finished")finishMatch(modeKey==="clash_squad"?"CLASH SQUAD MATCH FINISHED":"BATTLE ROYALE MATCH FINISHED");
+ if(match){const score=$("#squadStatus");if(score&&modeKey==="clash_squad")score.textContent="ROUND "+match.round_number+" · "+match.team1_round_wins+" — "+match.team2_round_wins;}
+}
+async function refreshMatchSnapshot(){
+ if(!onlineState.matchId)return;
+ const {data,error}=await supabase.rpc("gf1_get_match_state",{p_match_id:onlineState.matchId});
+ if(error){setOnlineMessage("SERVER SYNC RETRYING");return;}
+ applyMatchSnapshot(data);
+}
+async function connectOnlineRoom(){
+ await supabase.realtime.setAuth(onlineState.session.access_token);
+ const topic="match:"+onlineState.matchId;
+ onlineState.channel=supabase.channel(topic,{config:{private:true}})
+  .on("broadcast",{event:"player_state"},({payload})=>updateRemotePlayer(payload))
+  .subscribe(async status=>{
+   if(status==="SUBSCRIBED"){
+    await onlineState.channel.send({type:"broadcast",event:"player_state",payload:{user_id:onlineState.user.id,x:player.position.x,z:player.position.z,yaw}});
+    await refreshMatchSnapshot();
+   }
+  });
+ const snapshot=await supabase.rpc("gf1_get_match_state",{p_match_id:onlineState.matchId});
+ if(!snapshot.error)applyMatchSnapshot(snapshot.data);
+}
+async function syncOnlineMovement(force=false){
+ if(!onlineState.matchId||onlineState.movePending||gameOver)return;
+ const now=performance.now();
+ if(!force&&now-onlineState.lastMoveAt<180)return;
+ if(!force&&onlineState.lastServerPosition&&Math.hypot(player.position.x-onlineState.lastServerPosition.x,player.position.z-onlineState.lastServerPosition.z)<.08)return;
+ onlineState.lastMoveAt=now;onlineState.movePending=true;
+ try{
+  const {data,error}=await supabase.rpc("gf1_submit_battle_action_v2",{
+   p_match_id:onlineState.matchId,p_action:"move",p_x:player.position.x,p_z:player.position.z,
+   p_target_user_id:null,p_aim_x:null,p_aim_z:null
+  });
+  if(error)throw error;
+  if(data?.self){
+   onlineState.lastServerPosition={x:data.self.x,z:data.self.z};
+   player.position.x=data.self.x;player.position.z=data.self.z;
+   health=data.self.health;updateHud();
+   if(onlineState.channel)await onlineState.channel.send({type:"broadcast",event:"player_state",payload:{user_id:onlineState.user.id,x:data.self.x,z:data.self.z,yaw,health:data.self.health}});
+  }
+ }catch(error){setOnlineMessage("SERVER MOVEMENT SYNC: "+(error?.message||"RETRY"));}
+ finally{onlineState.movePending=false;}
+}
+async function submitOnlineShot(targetId,dir){
+ if(!onlineState.matchId||!targetId)return;
+ const {data,error}=await supabase.rpc("gf1_submit_battle_action_v2",{
+  p_match_id:onlineState.matchId,p_action:"shoot",p_x:null,p_z:null,
+  p_target_user_id:targetId,p_aim_x:dir.x,p_aim_z:dir.z
+ });
+ if(error){setOnlineMessage("SHOT REJECTED: "+error.message);return;}
+ if(data?.target&&onlineState.channel){
+  await onlineState.channel.send({type:"broadcast",event:"player_state",payload:{user_id:targetId,health:data.target.health}});
+ }
+ if(data?.match_status==="finished")finishMatch("SERVER CONFIRMED MATCH FINISHED");
+ await refreshMatchSnapshot();
+}
+onlineButton?.addEventListener("click",startOnlineMatch);
+getOnlineSession().then(session=>{
+ if(session?.user)setOnlineMessage("ACCOUNT READY — ONLINE MATCH AVAILABLE");
+ else setOnlineMessage("GUEST PRACTICE — LOGIN FOR ONLINE MATCH");
+}).catch(()=>setOnlineMessage("OFFLINE PRACTICE MODE"));
 
 const weapons=[
  {name:"VIPER-7",damage:29,rate:10,mag:30,reload:2.2,reserve:150},
