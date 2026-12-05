@@ -1,0 +1,60 @@
+name: Build Ara 3D Soldier Asset
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/build-ara-soldier.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-soldier:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      ARA3D_VERSION: "0.9.0"
+      ARA3D_CACHE: ${{ github.workspace }}/.ara3d-cache
+    steps:
+      - name: Checkout existing game repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Cache Ara character data
+        uses: actions/cache@v4
+        with:
+          path: .ara3d-cache
+          key: ara3d-data-${{ runner.os }}-${{ env.ARA3D_VERSION }}
+          restore-keys: |
+            ara3d-data-${{ runner.os }}-
+
+      - name: Generate rigged soldier with mobile-friendly detail
+        run: >-
+          npx -y "ara3d@${ARA3D_VERSION}" export
+          --preset "The Soldier"
+          --detail medium
+          --formats glb,zip
+          --animations idle,locomotion,shooter
+          --weapon rifle
+          --carry backpack
+          --out dist/ara-soldier
+
+      - name: Record generated asset inventory
+        run: |
+          echo "Generated files:"
+          find dist/ara-soldier -type f -printf '%p %s bytes\n'
+          test -n "$(find dist/ara-soldier -type f -name '*.glb' -print -quit)"
+
+      - name: Upload candidate character (not yet used by the game)
+        uses: actions/upload-artifact@v4
+        with:
+          name: ara3d-soldier-candidate
+          path: dist/ara-soldier/**
+          if-no-files-found: error
+          retention-days: 7
