@@ -651,6 +651,11 @@ function createRemoteOperative(userId){
 }
 function updateRemotePlayer(payload){
  if(!payload||payload.user_id===onlineState.user?.id||!payload.user_id)return;
+ if(Number(payload.health)<=0){
+  const eliminated=onlineState.remotePlayers.get(payload.user_id);
+  if(eliminated){scene.remove(eliminated);onlineState.remotePlayers.delete(payload.user_id);}
+  return;
+ }
  let actor=onlineState.remotePlayers.get(payload.user_id);
  if(!actor)actor=createRemoteOperative(payload.user_id);
  const data=actor.userData;
