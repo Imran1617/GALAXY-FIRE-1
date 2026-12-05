@@ -47,3 +47,17 @@ This is the agreed five-step completion plan. Do not upload to Cloudflare until 
 - Do not ask the user to manually edit project files or re-upload existing assets.
 - No premature final ZIP and no Cloudflare upload before the final ZIP.
 - Do not claim a test passed unless it was actually run and its result confirmed.
+
+
+## Step 3 — Final backup and packaging preparation
+
+- Status: COMPLETE on 2026-12-06.
+- Created dated source backups for current auth, practice UI/runtime, manifest, service worker, icon, and current tracked matchmaking snapshot migration under `backups/2026-12-06/`; each backup records the original blob SHA.
+- Preserved the existing pre-audit backups for lobby HTML, world scene, practice runtime, and matchmaking gateway.
+- Saved a live Supabase migration-ledger response and schema/security metadata snapshot to `backups/2026-12-06/supabase-production-metadata.md`. This is metadata only, not a full database/data backup; no live data was changed.
+- Added `FINAL_PACKAGING_CHECKLIST.md` defining exact deployment files, exclusions, configuration cautions, and Step 4 verification gates.
+- Final ZIP NOT created. Step 4 tests NOT run. Cloudflare NOT deployed.
+- CDN-dependent Three.js/Supabase loading and full offline behavior remain explicit Step 4 verification items.
+
+### Next: Step 4 — Final ZIP verification
+Create the ZIP only when the prepared inventory is confirmed; run the full test suite together, fix failures, and rerun before Step 5 deployment.
