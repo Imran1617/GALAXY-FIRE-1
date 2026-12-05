@@ -1,0 +1,23 @@
+<!-- STEP 3 SOURCE BACKUP
+Original path: manifest.webmanifest
+Original Git blob SHA: 3266fb323a8186d04facbb5a1b0862676f15355b
+Captured: 2026-12-06
+-->
+{
+  "name": "GALAXY FIRE 1",
+  "short_name": "GALAXY FIRE",
+  "description": "Original mobile battle royale",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#080c16",
+  "theme_color": "#090d18",
+  "icons": [
+    {
+      "src": "./icons/gf1.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
