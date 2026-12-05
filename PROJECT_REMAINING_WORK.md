@@ -74,4 +74,7 @@ Create the ZIP only when the prepared inventory is confirmed; run the full test 
 - Added local Chromium/Playwright browser smoke tests in .github/workflows/browser-smoke.yml and tests/gf1-lobby.spec.cjs (not part of deploy ZIP).
 - Browser workflow run 47570902213 completed SUCCESS. Both tests passed: responsive 390px lobby rendering + mode/map selection, and Login/Create Account modal behavior. Detailed results are in FINAL_PACKAGE_VERIFICATION.md.
 - These are lobby UI smoke tests only; real Supabase auth, practice gameplay, GLB animation, bots/combat/audio, BR/CS multiplayer, wallet/admin, Android PWA and offline behavior remain unverified.
-- Status: PARTIAL. Static package checks and lobby browser smoke tests pass; full Step 4 runtime verification remains open. Do not deploy to Cloudflare until remaining tests are addressed and user confirms next step.
+- Added guest navigation test: selected Clash Squad + Shadowland, clicked Play as Guest, and verified navigation to practice.html with guest status, map/mode labels, canvas, joystick and FIRE control visible.
+- Browser workflow run 47571171846 completed SUCCESS; 3 Chromium tests passed (16.2s). This is navigation/HUD visibility only, not proof of 3D rendering, touch movement, shooting, bots, combat, audio, or backend multiplayer.
+- Updated report: FINAL_PACKAGE_VERIFICATION.md.
+- Status: PARTIAL. Static package checks and 3 Chromium smoke tests pass; full Step 4 runtime verification remains open. Do not deploy to Cloudflare until remaining tests are addressed and user confirms next step.
