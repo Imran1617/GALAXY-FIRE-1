@@ -77,4 +77,7 @@ Create the ZIP only when the prepared inventory is confirmed; run the full test 
 - Added guest navigation test: selected Clash Squad + Shadowland, clicked Play as Guest, and verified navigation to practice.html with guest status, map/mode labels, canvas, joystick and FIRE control visible.
 - Browser workflow run 47571171846 completed SUCCESS; 3 Chromium tests passed (16.2s). This is navigation/HUD visibility only, not proof of 3D rendering, touch movement, shooting, bots, combat, audio, or backend multiplayer.
 - Updated report: FINAL_PACKAGE_VERIFICATION.md.
-- Status: PARTIAL. Static package checks and 3 Chromium smoke tests pass; full Step 4 runtime verification remains open. Do not deploy to Cloudflare until remaining tests are addressed and user confirms next step.
+- Extended guest browser test waits for parachute landing, clicks FIRE and confirms ammo decreases, then drags joystick and confirms its stick position responds. Real gameplay screenshot captured from Chromium's actual running Three.js canvas/HUD.
+- Run 47571671179 SUCCESS; all 3 tests passed (23.4s). Screenshot artifact ID 15953859807: https://github.com/Imran1617/GALAXY-FIRE-1/actions/runs/47571671179/artifacts/15953859807 (7-day retention). Screenshot also copied to this conversation for viewing.
+- Report: FINAL_PACKAGE_VERIFICATION.md. Remaining: bot damage/elimination, physical Android handset, live Supabase auth/multiplayer, audio verification and wallet/admin flows.
+- Status: PARTIAL. Guest landing, FIRE ammo response, joystick input, static checks and 3 Chromium tests pass. Full Step 4 runtime verification remains open. Do not deploy to Cloudflare until remaining tests are addressed and user confirms next step.
