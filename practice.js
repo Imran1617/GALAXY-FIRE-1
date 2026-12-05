@@ -634,10 +634,19 @@ async function startOnlineMatch(){
   await gatewayAction("queue_join",{mode:modeKey,map_key:mapKey,region:"asia"});
   if(!onlineState.queueing||token!==onlineState.queueToken){try{await gatewayAction("queue_leave");}catch{}return;}
   while(onlineState.queueing&&token===onlineState.queueToken){
+   // Check for a match first: another queued player may already have created it.
+   const before=await gatewayAction("queue_status");
+   let queue=before.status||{};
+   if(queue.status==="matched"&&queue.match_id){
+    onlineState.matchId=queue.match_id;
+    setOnlineMessage("MATCH FOUND — STARTING SERVER");setOnlineButton("CONNECTING…",true);
+    await completeOnlineConnection();
+    return;
+   }
    const processed=await gatewayAction("process_matchmaking",{mode:modeKey,map_key:mapKey,region:"asia"});
    if(processed.result?.status==="map_unavailable")throw new Error("Selected map online unavailable hai.");
    const status=await gatewayAction("queue_status");
-   const queue=status.status||{};
+   queue=status.status||{};
    if(queue.status==="matched"&&queue.match_id){
     onlineState.matchId=queue.match_id;
     setOnlineMessage("MATCH FOUND — STARTING SERVER");setOnlineButton("CONNECTING…",true);
