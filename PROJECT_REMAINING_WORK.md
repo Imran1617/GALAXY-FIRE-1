@@ -17,6 +17,17 @@ This is the agreed five-step completion plan. Do not upload to Cloudflare until 
 - Review all changed files, backend functions, RLS, Realtime authorization, dependencies, asset paths, and configuration.
 - Confirm the existing rigged GLB is loaded from its existing assets path.
 - No unnecessary schema or asset duplication.
+- Lobby audit correction: removed the external Mint model-viewer character that was layered above and obscured the repository's own operative; the lobby now uses the existing local GLB through the existing GLTFLoader only. Removed the missing .glb.gz request; the loader now requests the existing raw GLB directly and retains the procedural fallback.
+- Verified the repository GLB header as glTF 2.0; it contains 63 meshes, one skin, and three named animations (GF1_Idle_Breathing, GF1_Run, GF1_Aim), with no external buffer/image URIs.
+- Added manifest.webmanifest, sw.js, and icons/gf1.svg; linked the manifest and registered the root-scope service worker. The worker caches the local app shell and GLB. Third-party CDN modules remain network dependencies, so full offline gameplay still requires final ZIP verification.
+- Supabase audit: project ACTIVE_HEALTHY in ap-south-1; 25/25 public tables have RLS enabled; private match-room Realtime policies require authenticated match membership; lobby publication contains the four intended lobby/squad/queue tables. Match state is delivered through membership-checked RPC snapshots and private broadcast.
+- Active Edge Function gf1-matchmaking-gateway is version 2 with verify_jwt=true. The browser uses the project's publishable key; no service-role key or secret was found in repository code.
+- Supabase advisor result: zero critical security findings. Warning groups include 19 SECURITY DEFINER execution notices, 19 RLS initialization-plan notices, and 17 multiple-permissive-policy notices. Reviewed active multiplayer RPC membership/validation guards and empty search_path settings; did not blindly revoke RPC permissions required by gameplay.
+- Three online maps remain active (Lion Island, Sunfall, Shadowland); BR/CS lobby targets remain 48/8. Supabase currently has zero auth users and zero live queue/match rows, so real login and multiplayer runtime behavior remain untested by design until the final ZIP test pass.
+- Reproducibility note: the live database records 50 migrations, while the repository currently tracks one migration file. Keep the existing Supabase project as the production source of truth; do not reset or recreate it. Full migration-history archival is not part of this audit pass.
+- Backups of the pre-audit index.html and world-scene.js are saved under backups/2026-12-06/.
+- Static verification: practice.js, auth.js, world-scene.js, sw.js, manifest JSON, and index inline scripts passed parse/structure checks; local paths and PWA references were checked. This is not a browser/runtime test.
+- Status: **audit complete** for Step 2, with the offline-CDN and migration-history caveats above carried into packaging/final verification.
 
 ## 3. Final backup and packaging preparation
 - Preserve the current working state and all agreed decisions.
