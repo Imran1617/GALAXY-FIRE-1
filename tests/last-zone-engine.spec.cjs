@@ -9,6 +9,9 @@ test('LAST ZONE battle engine boots inside the GALAXY FIRE 1 project', async ({ 
   await expect(page.locator('link[rel="stylesheet"][href="./src/styles/main.css"]')).toHaveCount(1);
   await expect(page.locator('#gf1-return')).toHaveAttribute('href', '../index.html');
   await page.waitForFunction(() => Boolean(window.LAST_ZONE?.game), null, { timeout: 45000 });
+  await page.getByRole('button', { name: 'Enter Island' }).click();
+  await expect(page.locator('.overlay')).toHaveClass(/overlay--hidden/);
+  await page.waitForTimeout(1200); // allow the first live world frames to render
 
   const state = await page.evaluate(() => {
     const game = window.LAST_ZONE.game;
