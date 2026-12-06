@@ -14,7 +14,11 @@ test('opening lobby loads the real 3D island and operative, then saves its scree
   await page.waitForFunction(() => document.querySelector('.hero')?.classList.contains('world-ready'), null, { timeout: 20000 });
   await page.waitForFunction(() => window.__gf1OperativeLoaded !== null, null, { timeout: 20000 });
   const operative = await page.evaluate(() => window.__gf1OperativeLoaded);
+  expect(operative.model).toBe('GF1_Open_Face_Soldier');
   expect(operative.skeleton).toBeGreaterThan(0);
+  expect(operative.weaponSocketFound).toBe(true);
+  expect(operative.weaponLoaded).toBe(true);
+  expect(operative.animations).toContain('Rifle idle (low ready)');
   await expect(page.locator('.world-canvas')).toBeVisible();
   await page.screenshot({ path: 'artifacts/galaxy-fire-1-opening-lobby.png', fullPage: true });
 });
