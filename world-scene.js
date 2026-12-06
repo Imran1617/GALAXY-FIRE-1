@@ -1,5 +1,6 @@
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.161.0/build/three.module.js";
 import { GLTFLoader } from "https://cdn.jsdelivr.net/npm/three@0.161.0/examples/jsm/loaders/GLTFLoader.js";
+import { MeshoptDecoder } from "https://cdn.jsdelivr.net/npm/three@0.161.0/examples/jsm/libs/meshopt_decoder.module.js";
 
 const host = document.querySelector(".hero");
 if (host && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
@@ -158,20 +159,28 @@ if (host && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
   // Load the standalone original GLB when it is present; keep the procedural
   // operative as a safe fallback so a missing asset never blanks the lobby.
   const operativeLoader = new GLTFLoader();
+  operativeLoader.setMeshoptDecoder(MeshoptDecoder);
   let operativeMixer = null;
   let operativeActions = {};
   let activeOperativeAction = null;
+  let operativeWeapon = null;
   const operativeClock = new THREE.Clock();
+  const operativeAnimationAliases = {
+    GF1_Idle_Breathing: "Rifle idle (low ready)",
+    GF1_Run: "Rifle run",
+    GF1_Aim: "Rifle aim idle"
+  };
   window.addEventListener("gf1-operative-animation", (event) => {
     const requested = event.detail?.animation;
-    const next = operativeActions[requested];
+    const next = operativeActions[requested] || operativeActions[operativeAnimationAliases[requested]];
     if (!next || next === activeOperativeAction) return;
     next.reset().fadeIn(0.18).play();
     activeOperativeAction?.fadeOut(0.18);
     activeOperativeAction = next;
   });
-  const onOperativeLoaded = (gltf) => {
+  const onOperativeLoaded = ([gltf, rifleGltf]) => {
     const model = gltf.scene;
+    model.name = "GF1_Open_Face_Soldier";
     const bounds = new THREE.Box3().setFromObject(model);
     const size = bounds.getSize(new THREE.Vector3());
     const center = bounds.getCenter(new THREE.Vector3());
@@ -179,24 +188,64 @@ if (host && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
     model.position.y += size.y / 2;
     model.scale.setScalar(4.35 / Math.max(size.y, 0.001));
     model.position.set(0, -0.15, 6.1);
-    model.traverse((node) => { if (node.isMesh) { node.castShadow = true; node.receiveShadow = true; } });
+    model.traverse((node) => {
+      if (node.isMesh) {
+        node.castShadow = true;
+        node.receiveShadow = true;
+      }
+    });
+
+    // The rifle is a separate original GLB. Its authored origin is the firing-hand grip.
+    const weaponSocket = model.getObjectByName("WeaponR");
+    if (weaponSocket && rifleGltf?.scene) {
+      operativeWeapon = rifleGltf.scene;
+      operativeWeapon.name = "GF1_Open_Face_Soldier_Rifle";
+      weaponSocket.add(operativeWeapon);
+    } else {
+      console.warn("GALAXY FIRE 1 rifle socket or rifle prop missing; loading the soldier without its rifle.");
+    }
+
     scene.add(model);
     operativeMixer = new THREE.AnimationMixer(model);
     for (const clip of gltf.animations) operativeActions[clip.name] = operativeMixer.clipAction(clip);
-    activeOperativeAction = operativeActions.GF1_Idle_Breathing || Object.values(operativeActions)[0] || null;
+    activeOperativeAction =
+      operativeActions["Rifle idle (low ready)"] ||
+      operativeActions.Idle ||
+      Object.values(operativeActions)[0] ||
+      null;
     activeOperativeAction?.play();
     operative.visible = false;
+    const skinnedMesh = model.getObjectByProperty("type", "SkinnedMesh");
+    let meshCount = 0, textureCount = 0;
+    const textures = new Set();
+    model.traverse((node) => {
+      if (!node.isMesh) return;
+      meshCount++;
+      for (const material of (Array.isArray(node.material) ? node.material : [node.material])) {
+        if (!material) continue;
+        for (const value of Object.values(material)) if (value?.isTexture) textures.add(value);
+      }
+    });
+    textureCount = textures.size;
     window.dispatchEvent(new CustomEvent("gf1-operative-glb-loaded", {
-      detail: { animations: Object.keys(operativeActions), skeleton: model.getObjectByProperty("type", "SkinnedMesh")?.skeleton?.bones?.length || 0 }
+      detail: {
+        model: model.name,
+        animations: Object.keys(operativeActions),
+        skeleton: skinnedMesh?.skeleton?.bones?.length || 0,
+        meshCount,
+        textureCount,
+        weaponSocketFound: !!weaponSocket,
+        weaponLoaded: !!operativeWeapon
+      }
     }));
   };
   const loadOperativeAsset = () => {
-    operativeLoader.load(
-      "./assets/galaxy_fire_operative_rigged_001.glb",
-      onOperativeLoaded,
-      undefined,
-      (error) => console.warn("GALAXY FIRE 1 rigged GLB not found; using procedural fallback.", error)
-    );
+    Promise.all([
+      operativeLoader.loadAsync("./assets/gf1_open_face_soldier.glb"),
+      operativeLoader.loadAsync("./assets/gf1_open_face_soldier_rifle.glb")
+    ]).then(onOperativeLoaded).catch((error) => {
+      console.warn("GALAXY FIRE 1 open-face soldier asset failed; using procedural fallback.", error);
+    });
   };
   loadOperativeAsset();
   const armor = mat(0x273744, 0.48, 0.58);
