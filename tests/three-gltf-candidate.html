@@ -29,6 +29,7 @@ window.gf1Ready=new Promise((resolve,reject)=>{
   weaponProp=prop.scene; weaponSocket.add(weaponProp);
   window.gf1SetWeaponRotation=(axis,angle)=>{weaponProp.rotation.set(0,0,0);weaponProp.rotation[axis]=angle;weaponProp.updateMatrixWorld(true);return {axis,angle};};
   window.gf1SetWeaponEuler=(x,y,z)=>{weaponProp.rotation.set(x,y,z,'XYZ');weaponProp.updateMatrixWorld(true);return {x,y,z};};
+  window.gf1SetWeaponOffset=(x,y,z)=>{weaponProp.position.set(x,y,z);weaponProp.updateMatrixWorld(true);return {x,y,z};};
   prop.scene.updateMatrixWorld(true);
   const fitted=new THREE.Box3().setFromObject(model),fitSize=fitted.getSize(new THREE.Vector3()),fitCenter=fitted.getCenter(new THREE.Vector3());
   const fov=THREE.MathUtils.degToRad(camera.fov);
