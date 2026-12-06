@@ -87,7 +87,7 @@ if (host && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       if (ringIndex < terrainRings && segment < terrainSegments) {
         const a = ringIndex * (terrainSegments + 1) + segment;
         const b = a + terrainSegments + 1;
-        terrainIndices.push(a, b, a + 1, b, b + 1, a + 1);
+        terrainIndices.push(a, a + 1, b, b, a + 1, b + 1);
       }
     }
   }
@@ -485,8 +485,7 @@ if (host && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
     const t = mapThemes[name] || mapThemes.lion_island;
     scene.fog.color.setHex(t.fog);
     oceanMat.color.setHex(t.sea);
-    terrain.material.color.setHex(0xffffff);
-    islandMat.color.setHex(t.land);
+    terrain.material.color.setHex(t.land);
     sandMat.color.setHex(t.sand);
     glowMat.color.setHex(t.glow);
     rim.color.setHex(t.rim);
