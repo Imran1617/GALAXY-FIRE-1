@@ -39,7 +39,7 @@ window.gf1Ready=new Promise((resolve,reject)=>{
   mixer=new THREE.AnimationMixer(model);
   for(const clip of g.animations)actions[clip.name]=mixer.clipAction(clip);
   active=actions['Rifle idle (low ready)']||actions['Rifle aim idle']||Object.values(actions)[0];active?.play();
-  const boneOfTrack=name=>{const m=name.match(/bones\\[([^\\]]+)\\]/);return m?m[1]:name.replace(/^\\./,'').split(/[.[]/)[0];};
+  const boneOfTrack=name=>name.includes('bones[')?name.slice(name.indexOf('bones[')+6,name.indexOf(']',name.indexOf('bones['))):name.split('.')[0].replace(/^\\./,'');
   const upperBones=/^(Spine|Spine1|Spine2|Neck|Head|HeadTop_End|Jaw|LeftEye|RightEye|LeftShoulder|LeftArm|LeftForeArm|LeftHand.*|RightShoulder|RightArm|RightForeArm|RightHand.*|WeaponR)$/;
   const lowerBones=/^(Hips|LeftUpLeg|LeftLeg|LeftFoot|LeftToeBase|LeftToe_End|RightUpLeg|RightLeg|RightFoot|RightToeBase|RightToe_End)$/;
   window.gf1PlayBlended=(lowerName,upperName)=>{
