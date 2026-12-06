@@ -56,3 +56,11 @@ This is the project's controlling roadmap. Work must follow these six phases in 
 
 ## Phase gates
 A phase is not complete merely because code was written. It requires working behavior, passing relevant tests, and evidence. The user may review the genuine screenshots at each visual checkpoint. Do not proceed past a failed critical gate without explaining the failure and proposed correction.
+
+
+## Progress register — 2026-12-06
+- Phase 1 — Technical foundation audit: **COMPLETE (code/architecture audit)**.
+- Evidence: `PHASE_1_TECHNICAL_AUDIT.md`.
+- Decision: keep the existing Three.js project; improve the actual character and environment assets instead of migrating engines now.
+- Physical Android performance verification remains an explicit validation task for Phase 2; the Linux Chromium tests are not represented as an Android device test.
+- Phase 2 is the next active phase. No work on Phase 2 is marked complete yet.
