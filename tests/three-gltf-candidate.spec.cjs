@@ -86,10 +86,13 @@ test('render rifle grip-offset fit matrix across combat animations',async({page}
  // just beneath the left shoulder. Sweep only the weapon's local vertical offset
  // on the preferred +90 degree Y orientation and capture the same combat poses.
  const verticalFit=[];
+ await page.evaluate(()=>window.gf1SetWeaponRotation('y',Math.PI/2));
+ await page.evaluate(()=>window.gf1SetWeaponOffset(0,0,0));
+ await page.evaluate(()=>window.gf1CalibrateLeftHandGrip());
  for(const y of [-0.36,-0.28,-0.20,-0.12,0]){
-  await page.evaluate(v=>window.gf1SetWeaponRotation('y',Math.PI/2),y);
+  // Keep the calibrated hand-to-rifle grip point fixed in weapon-local space.
+  // Recalibrating after each offset would cancel the very offset being tested.
   await page.evaluate(v=>window.gf1SetWeaponOffset(0,v,0),y);
-  await page.evaluate(()=>window.gf1CalibrateLeftHandGrip());
   const states=[['Rifle aim idle','aim'],['Rifle walk (aiming)','walk_aiming'],['Crouch aim idle','crouch_aim'],['Rifle reload','reload']];
   for(const [animation,label] of states){
    await page.evaluate(name=>window.gf1SetWeaponAnimation(name),animation);
