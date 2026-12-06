@@ -30,6 +30,7 @@ main{position:relative;z-index:1;max-width:1440px;margin:auto;padding:clamp(20px
 .maprow{display:flex;gap:7px;margin-top:11px}.map{flex:1;min-width:0;border:1px solid #526a8066;background:#0b1420;color:#aebdca;padding:9px 4px;font:700 13px Rajdhani;cursor:pointer}.map.active{color:var(--gold);border-color:var(--gold);background:#382e1b66}
 .play{width:100%;border:0;margin-top:15px;padding:15px;background:linear-gradient(100deg,#e7b653,#ffe2a0 48%,#c98e36);color:#1a1a1a;font:900 23px 'Barlow Condensed';letter-spacing:3px;cursor:pointer;box-shadow:0 7px 24px #e4b24b33;clip-path:polygon(0 0,96% 0,100% 28%,100% 100%,4% 100%,0 72%)}.play:active{transform:translateY(2px)}
 .guestrow{display:flex;gap:9px}.secondary{flex:1;padding:11px;border:1px solid #8ba7bd55;background:#101c2a;color:#dce8f2;font:700 15px Rajdhani;letter-spacing:1px;cursor:pointer}.secondary:hover{border-color:var(--cyan)}
+.lastzone-entry{display:block;text-align:center;text-decoration:none;margin-top:8px;border-color:#57e6f4;color:#c9f8ff;background:linear-gradient(120deg,#123746,#0d1c2a)}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line);border:1px solid var(--line);margin-top:12px}.stat{background:#0b1420;padding:11px;text-align:center}.stat b{display:block;font:800 22px 'Barlow Condensed';color:var(--gold)}.stat span{font-size:10px;color:#93a5b8;letter-spacing:2px}
 .footer{display:flex;justify-content:space-between;gap:12px;align-items:center;border-top:1px solid var(--line);padding:17px clamp(16px,4vw,58px);color:#718397;font-size:12px;letter-spacing:1px;position:relative;z-index:2}.footer strong{color:#c7d3df;font-weight:700}
 .modal{position:fixed;inset:0;background:#02060dcc;z-index:20;display:none;place-items:center;padding:18px;backdrop-filter:blur(10px)}.modal.show{display:grid}.dialog{width:min(100%,430px);padding:25px;background:#101b2a;border:1px solid #66d9e577;box-shadow:0 20px 80px #000b}.dialog h2{font:900 32px 'Barlow Condensed';margin:0 0 8px}.dialog p{color:#a8b8c8;line-height:1.5}.dialog button{margin-top:12px;width:100%;padding:12px;background:#19374a;color:#e9f8ff;border:1px solid #57e6f4;font:700 16px Rajdhani}
@@ -112,6 +113,7 @@ main{position:static;max-width:none;margin:0;padding:0}
     </div>
     <button class="play" id="playBtn">▶  PLAY AS GUEST</button>
     <div class="guestrow"><button class="secondary" id="loginBtn">LOGIN</button><button class="secondary" id="createBtn">CREATE ACCOUNT</button></div>
+    <a class="secondary lastzone-entry" href="./last-zone/index.html">▶ ENTER LAST ZONE BATTLE ENGINE</a>
    </div>
    <div class="stats">
     <div class="stat"><b>50</b><span>WELCOME DIAMONDS</span></div>

@@ -1,0 +1,30 @@
+const { test, expect } = require('@playwright/test');
+
+test('LAST ZONE battle engine boots inside the GALAXY FIRE 1 project', async ({ page }) => {
+  await page.setViewportSize({ width: 412, height: 915 });
+  await page.goto('http://127.0.0.1:4173/last-zone/index.html', { waitUntil: 'domcontentloaded' });
+  await expect(page).toHaveTitle(/LAST ZONE/);
+  await expect(page.locator('#game-canvas')).toBeVisible();
+  await expect(page.locator('#gf1-return')).toHaveAttribute('href', '../index.html');
+  await page.waitForFunction(() => Boolean(window.LAST_ZONE?.game), null, { timeout: 45000 });
+
+  const state = await page.evaluate(() => {
+    const game = window.LAST_ZONE.game;
+    const world = game.services.get('world');
+    const player = game.services.get('player');
+    const renderer = game.services.get('renderer');
+    return {
+      world: world.stats,
+      playerReady: Boolean(player?.position),
+      rendererReady: Boolean(renderer?.renderer?.getContext()),
+      canvasSize: [renderer?.canvas?.width, renderer?.canvas?.height],
+    };
+  });
+
+  expect(state.world.pois).toBeGreaterThan(0);
+  expect(state.world.buildings).toBeGreaterThan(0);
+  expect(state.playerReady).toBe(true);
+  expect(state.rendererReady).toBe(true);
+  expect(state.canvasSize[0]).toBeGreaterThan(0);
+  await page.screenshot({ path: 'artifacts/galaxy-fire-1-last-zone-engine.png', fullPage: true });
+});
