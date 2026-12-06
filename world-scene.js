@@ -20,9 +20,9 @@ if (host && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
 
   const scene = new THREE.Scene();
   scene.fog = new THREE.FogExp2(0x0b2634, 0.027);
-  const camera = new THREE.PerspectiveCamera(42, host.clientWidth / host.clientHeight, 0.1, 180);
-  camera.position.set(0, 7.4, 17);
-  camera.lookAt(0, 2.1, 0);
+  const camera = new THREE.PerspectiveCamera(39, host.clientWidth / host.clientHeight, 0.1, 180);
+  camera.position.set(2.15, 6.45, 13.8);
+  camera.lookAt(2.15, 2.05, 0.55);
 
   scene.add(new THREE.HemisphereLight(0x9be8ff, 0x17221f, 2.0));
   const key = new THREE.DirectionalLight(0xffd59a, 3.2);
@@ -532,9 +532,9 @@ if (host && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
     dropship.position.y = 8 + Math.sin(frame*2.1)*.35;
     dropship.rotation.z = Math.sin(frame*1.1)*.025;
     dust.rotation.y = frame * 0.12;
-    camera.position.x = Math.sin(frame) * 0.65;
-    camera.position.y = 7.4 + Math.sin(frame * 1.4) * 0.14;
-    camera.lookAt(0, 2.1, 0);
+    camera.position.x = 2.15 + Math.sin(frame) * 0.22;
+    camera.position.y = 6.45 + Math.sin(frame * 1.4) * 0.11;
+    camera.lookAt(2.15, 2.05, 0.55);
     renderer.render(scene, camera);
     host.classList.add("world-ready");
     requestAnimationFrame(tick);
