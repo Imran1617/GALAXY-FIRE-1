@@ -64,3 +64,11 @@ A phase is not complete merely because code was written. It requires working beh
 - Decision: keep the existing Three.js project; improve the actual character and environment assets instead of migrating engines now.
 - Physical Android performance verification remains an explicit validation task for Phase 2; the Linux Chromium tests are not represented as an Android device test.
 - Phase 2 is the next active phase. No work on Phase 2 is marked complete yet.
+
+
+## Progress register — Phase 2
+- Status: **IN PROGRESS**.
+- Passed checkpoint: existing open-face soldier candidate optimized and integrated into the existing lobby scene; Meshopt GLB is 5,858,980 bytes versus 16,430,132 bytes original.
+- Evidence: `PHASE_2_ASSET_PROGRESS.md`; browser test run #47684118833 passed 4/4.
+- Still open: detailed original environment/island, final rifle pose/hand support, cinematic lobby composition, and physical Android performance validation.
+- Do not mark Phase 2 complete until the environment and character visual gate both pass.
