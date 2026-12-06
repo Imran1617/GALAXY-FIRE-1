@@ -18,7 +18,7 @@ test('opening lobby loads the real 3D island and operative, then saves its scree
   expect(operative.skeleton).toBeGreaterThan(0);
   expect(operative.weaponSocketFound).toBe(true);
   expect(operative.weaponLoaded).toBe(true);
-  expect(operative.animations).toContain('Rifle idle (low ready)');
+  expect(operative.animations).toContain('Rifle aim idle');
   await expect(page.locator('.world-canvas')).toBeVisible();
   await page.screenshot({ path: 'artifacts/galaxy-fire-1-opening-lobby.png', fullPage: true });
 });
