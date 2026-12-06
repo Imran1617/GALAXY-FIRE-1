@@ -82,12 +82,12 @@ window.gf1Ready=new Promise((resolve,reject)=>{
   const supportFingerDelta=new THREE.Quaternion();
   window.gf1SetSupportHandCurl=(multiplier=-1)=>{window.gf1SupportHandCurlMultiplier=multiplier;return {multiplier,bones:supportFingerCurl.filter(x=>x.bone).length};};
   window.gf1SupportHandCurlMultiplier=-1;
-  function applySupportHandGripPose(){
+  window.gf1ApplySupportHandGripPose=()=>{
     const multiplier=window.gf1SupportHandCurlMultiplier??-1;
     for(const item of supportFingerCurl)if(item.bone){
       item.bone.quaternion.multiply(supportFingerDelta.setFromAxisAngle(supportFingerAxis,item.angle*multiplier));
     }
-  }
+  };
   window.gf1CalibrateLeftHandGrip=()=>{
     const aim=actions['Rifle aim idle'];
     if(!aim)throw new Error('Rifle aim idle animation missing for grip calibration');
@@ -131,6 +131,6 @@ window.gf1Ready=new Promise((resolve,reject)=>{
  }).catch(error=>{status.textContent='GLTFLoader ERROR\n'+(error?.stack||error);reject(error);});
 });
 window.gf1Play=(pattern)=>{const name=Object.keys(actions).find(n=>pattern.test(n));if(!name)throw new Error('Animation missing: '+pattern);const next=actions[name];if(next!==active){next.reset().fadeIn(.12).play();active?.fadeOut(.12);active=next;}else{next.enabled=true;next.paused=false;next.play();}if(leftHandIK)leftHandIKEnabled=!/reload|pistol/i.test(name);return name};
-function frame(){requestAnimationFrame(frame);const dt=Math.min(clock.getDelta(),.05);mixer?.update(dt);if(leftHandIK&&leftHandIKEnabled){model.updateMatrixWorld(true);leftHandIK.update(1);applySupportHandGripPose();}renderer.render(scene,camera)}frame();
+function frame(){requestAnimationFrame(frame);const dt=Math.min(clock.getDelta(),.05);mixer?.update(dt);if(leftHandIK&&leftHandIKEnabled){model.updateMatrixWorld(true);leftHandIK.update(1);window.gf1ApplySupportHandGripPose?.();}renderer.render(scene,camera)}frame();
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 </script></body></html>
