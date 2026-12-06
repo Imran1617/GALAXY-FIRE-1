@@ -15,6 +15,7 @@ test('load GLB with production Three.js revision and render animation states',as
  for(const [label,pattern] of states){
   const chosen=await page.evaluate(p=>window.gf1Play(new RegExp(p,'i')),pattern.source);
   expect(chosen).toBe(({idle:'Idle',aim:'Rifle aim idle',run:'Run',reload:'Rifle reload'})[label]);
+  expect(chosen).toBe(({idle:'Idle',aim:'Rifle aim idle',run:'Run',reload:'Rifle reload'})[label]);
   await page.waitForTimeout(900);
   await page.screenshot({path:'artifacts/gf1-three-'+label+'.png'});
   report['selected_'+label]=chosen;
