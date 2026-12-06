@@ -35,7 +35,7 @@ window.gf1Ready=new Promise((resolve,reject)=>{
   camera.lookAt(fitCenter);
   mixer=new THREE.AnimationMixer(model);
   for(const clip of g.animations)actions[clip.name]=mixer.clipAction(clip);
-  active=actions[g.animations.find(x=>/idle/i.test(x.name))?.name]||Object.values(actions)[0];active?.play();
+  active=actions['Rifle idle (low ready)']||actions['Rifle aim idle']||Object.values(actions)[0];active?.play();
   const meshes=[];model.traverse(o=>{if(o.isMesh)meshes.push(o)});
   const skinned=meshes.filter(o=>o.isSkinnedMesh).length;
   window.gf1Report={three:THREE.REVISION,clipNames:g.animations.map(x=>x.name),meshCount:meshes.length,skinnedMeshCount:skinned,materialCount:new Set(meshes.flatMap(m=>Array.isArray(m.material)?m.material:[m.material])).size,textureCount:new Set(meshes.flatMap(m=>(Array.isArray(m.material)?m.material:[m.material]).flatMap(mat=>Object.values(mat).filter(v=>v&&v.isTexture)))).size,weaponPropMeshCount:(()=>{let n=0;prop.scene.traverse(o=>{if(o.isMesh)n++});return n})(),weaponSocketFound:!!weaponSocket,bounds:{x:s.x,y:s.y,z:s.z}};
