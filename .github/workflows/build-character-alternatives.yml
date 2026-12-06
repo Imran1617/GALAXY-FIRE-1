@@ -46,10 +46,32 @@ jobs:
           --no-animations
           --out dist/all-presets
 
+      - name: Build custom open-face tactical soldier candidate
+        run: >-
+          npx -y "ara3d@${ARA3D_VERSION}" export
+          --params characters/gf1-open-face-soldier.params.json
+          --detail high
+          --formats glb,zip
+          --animations idle,locomotion,shooter
+          --weapon rifle
+          --carry backpack
+          --out dist/open-face-soldier
+
       - name: Record preset inventory
         run: |
           find dist/all-presets -type f -name '*.glb' -printf '%p %s bytes\n' | sort
           test "$(find dist/all-presets -type f -name '*.glb' | wc -l)" -ge 30
+
+      - name: Verify open-face candidate output
+        run: test -n "$(find dist/open-face-soldier -type f -name '*.glb' -print -quit)"
+
+      - name: Upload open-face tactical candidate
+        uses: actions/upload-artifact@v4
+        with:
+          name: galaxy-fire-open-face-soldier
+          path: dist/open-face-soldier/**
+          if-no-files-found: error
+          retention-days: 7
 
       - name: Upload preset screening set
         uses: actions/upload-artifact@v4
