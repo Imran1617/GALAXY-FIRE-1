@@ -15,7 +15,7 @@ scene.add(new THREE.HemisphereLight(0xd9efff,0x342d22,2.1));
 const key=new THREE.DirectionalLight(0xffe1b5,3.3);key.position.set(-5,9,8);scene.add(key);
 const rim=new THREE.DirectionalLight(0x5ccfff,2.2);rim.position.set(5,5,-6);scene.add(rim);
 const camera=new THREE.PerspectiveCamera(34,innerWidth/innerHeight,.1,100);camera.position.set(3.5,2.7,7.4);camera.lookAt(0,1.55,0);
-let mixer,actions={},model,active;
+let mixer,actions={},model,active,weaponProp;
 const clock=new THREE.Clock();
 window.gf1Ready=new Promise((resolve,reject)=>{
  Promise.all([new GLTFLoader().loadAsync('/candidate.glb'),new GLTFLoader().loadAsync('/candidate-prop.glb')]).then(([g,prop])=>{
@@ -26,7 +26,8 @@ window.gf1Ready=new Promise((resolve,reject)=>{
   model.updateMatrixWorld(true);
   const weaponSocket=model.getObjectByName('WeaponR');
   if(!weaponSocket)throw new Error('WeaponR socket missing');
-  weaponSocket.add(prop.scene);
+  weaponProp=prop.scene; weaponSocket.add(weaponProp);
+  window.gf1SetWeaponRotation=(axis,angle)=>{weaponProp.rotation.set(0,0,0);weaponProp.rotation[axis]=angle;weaponProp.updateMatrixWorld(true);return {axis,angle};};
   prop.scene.updateMatrixWorld(true);
   const fitted=new THREE.Box3().setFromObject(model),fitSize=fitted.getSize(new THREE.Vector3()),fitCenter=fitted.getCenter(new THREE.Vector3());
   const fov=THREE.MathUtils.degToRad(camera.fov);
