@@ -221,14 +221,44 @@ if (host && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
     trunk.castShadow = true;
     vegetation.add(trunk);
     const crownY = height - 0.12;
+    // Broad curved palm fronds with tapered tips and a raised central rib.
     for (let frond = 0; frond < 9; frond++) {
       const angle = frond / 9 * Math.PI * 2 + i * 0.37;
-      const leaf = new THREE.Mesh(new THREE.SphereGeometry(1, 8, 6), leafMats[(i + frond) % leafMats.length]);
-      leaf.position.set(x + Math.cos(angle) * 1.05, crownY - 0.12 + Math.sin(frond * 1.3) * 0.16, z + Math.sin(angle) * 0.82);
-      leaf.scale.set(0.28, 0.12, 0.72);
-      leaf.rotation.y = -angle;
-      leaf.rotation.z = Math.cos(angle) * 0.48 - 0.28;
-      vegetation.add(leaf);
+      const length = 2.0 + (frond % 3) * 0.22;
+      const positions = [], indices = [];
+      const segments = 9;
+      for (let step = 0; step <= segments; step++) {
+        const t = step / segments;
+        const halfWidth = Math.sin(Math.PI * t) * 0.22 * (1 - t * 0.35);
+        const px = t * length;
+        const py = -0.92 * t * t + Math.sin(t * Math.PI) * 0.12;
+        positions.push(px, py, -halfWidth, px, py + 0.035, 0, px, py, halfWidth);
+        if (step < segments) {
+          const a = step * 3;
+          indices.push(a, a + 3, a + 1, a + 1, a + 3, a + 4, a + 1, a + 4, a + 2, a + 2, a + 4, a + 5);
+        }
+      }
+      const frondGeometry = new THREE.BufferGeometry();
+      frondGeometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+      frondGeometry.setIndex(indices);
+      frondGeometry.computeVertexNormals();
+      const frondMesh = new THREE.Mesh(frondGeometry, leafMats[(i + frond) % leafMats.length]);
+      frondMesh.material.side = THREE.DoubleSide;
+      frondMesh.position.set(x, crownY, z);
+      frondMesh.rotation.y = -angle;
+      frondMesh.rotation.z = -0.08 + Math.sin(angle) * 0.12;
+      vegetation.add(frondMesh);
+      const veinCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0, 0.02, 0),
+        new THREE.Vector3(length * 0.34, -0.08, 0),
+        new THREE.Vector3(length * 0.68, -0.38, 0),
+        new THREE.Vector3(length, -0.92, 0)
+      ]);
+      const vein = new THREE.Mesh(new THREE.TubeGeometry(veinCurve, 8, 0.018, 4, false), trunkMat);
+      vein.position.set(x, crownY, z);
+      vein.rotation.y = -angle;
+      vein.rotation.z = -0.08 + Math.sin(angle) * 0.12;
+      vegetation.add(vein);
     }
   }
   for (let i = 0; i < 20; i++) {
@@ -344,6 +374,7 @@ if (host && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
     operativeMixer = new THREE.AnimationMixer(model);
     for (const clip of gltf.animations) operativeActions[clip.name] = operativeMixer.clipAction(clip);
     activeOperativeAction =
+      operativeActions["Rifle aim idle"] ||
       operativeActions["Rifle idle (low ready)"] ||
       operativeActions.Idle ||
       Object.values(operativeActions)[0] ||
