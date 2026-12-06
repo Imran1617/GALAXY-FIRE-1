@@ -46,6 +46,7 @@ test('render rifle grip-offset fit matrix across combat animations',async({page}
     const label='x_'+String(Math.round(x*100)).replace('-','m')+'_z_'+String(Math.round(z*100)).replace('-','m');
     await page.evaluate(a=>window.gf1SetWeaponRotation('y',a),angle);
     await page.evaluate(v=>window.gf1SetWeaponOffset(v.x,0,v.z),{x,z});
+    await page.evaluate(()=>window.gf1CalibrateLeftHandGrip());
     for(const [state,pattern] of states){
      const chosen=await page.evaluate(p=>window.gf1Play(new RegExp(p,'i')),pattern.source);
      expect(chosen).toBe(expected[state]);
