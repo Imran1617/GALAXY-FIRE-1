@@ -15,7 +15,87 @@ on:
       - '.github/workflows/browser-smoke.yml'
   workflow_dispatch:
 
+permissions:
+  actions: read
+  contents: write
+
 jobs:
+  import-open-face-operative:
+    if: github.ref == 'refs/heads/experiment/rifle-axis-fit'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      CANDIDATE_ARTIFACT_ID: "15985937679"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Download the existing verified open-face candidate
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          curl -fsSL -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/artifacts/$CANDIDATE_ARTIFACT_ID/zip" \
+            -o /tmp/gf1-candidate.zip
+          mkdir -p /tmp/gf1-candidate
+          unzip -q /tmp/gf1-candidate.zip -d /tmp/gf1-candidate
+          INNER="$(find /tmp/gf1-candidate -type f -name 'GF1_Open_Face_Soldier_40anims.zip' -print -quit)"
+          test -n "$INNER"
+          mkdir -p /tmp/gf1-candidate/mobile
+          unzip -q "$INNER" -d /tmp/gf1-candidate/mobile
+          MODEL="$(find /tmp/gf1-candidate/mobile -type f -name 'GF1_Open_Face_Soldier.glb' -print -quit)"
+          RIFLE="$(find /tmp/gf1-candidate/mobile -type f -name 'GF1_Open_Face_Soldier_rifle.glb' -print -quit)"
+          LICENSE="$(find /tmp/gf1-candidate/mobile -type f -name 'LICENSE.txt' -print -quit)"
+          README="$(find /tmp/gf1-candidate/mobile -type f -name 'README.txt' -print -quit)"
+          test -n "$MODEL" && test -n "$RIFLE" && test -n "$LICENSE" && test -n "$README"
+          echo "MODEL=$MODEL" >> "$GITHUB_ENV"
+          echo "RIFLE=$RIFLE" >> "$GITHUB_ENV"
+          echo "LICENSE=$LICENSE" >> "$GITHUB_ENV"
+          echo "README=$README" >> "$GITHUB_ENV"
+          echo "Original model size: $(stat -c%s "$MODEL") bytes"
+      - name: Install optimizer and browser test dependencies
+        run: npm install --no-save @playwright/test three@0.161.0 @gltf-transform/cli@4.5.1 sharp
+      - name: Optimize candidate for web delivery
+        run: |
+          mkdir -p assets artifacts
+          npx gltf-transform optimize "$MODEL" /tmp/gf1-open-face-optimized.glb \
+            --compress quantize --texture-compress webp --texture-size 1024
+          echo "Optimized model size: $(stat -c%s /tmp/gf1-open-face-optimized.glb) bytes"
+          test -s /tmp/gf1-open-face-optimized.glb
+          cp /tmp/gf1-open-face-optimized.glb candidate.glb
+          cp "$RIFLE" candidate-prop.glb
+          cp "$LICENSE" assets/GF1_Open_Face_Soldier_LICENSE.txt
+          cp "$README" assets/GF1_Open_Face_Soldier_SOURCE_README.txt
+      - name: Install Chromium and start local server
+        run: |
+          npx playwright install --with-deps chromium
+          python3 -m http.server 4173 --bind 127.0.0.1 >/tmp/gf1-server.log 2>&1 &
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:4173/tests/three-gltf-candidate.html >/dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/gf1-server.log
+          exit 1
+      - name: Verify optimized soldier with actual Three.js GLTFLoader
+        run: npx playwright test tests/openface-asset-smoke.spec.cjs --reporter=line
+      - name: Commit verified candidate assets to isolated branch
+        run: |
+          cp candidate.glb assets/gf1_open_face_soldier.glb
+          cp candidate-prop.glb assets/gf1_open_face_soldier_rifle.glb
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/gf1_open_face_soldier.glb assets/gf1_open_face_soldier_rifle.glb assets/GF1_Open_Face_Soldier_LICENSE.txt assets/GF1_Open_Face_Soldier_SOURCE_README.txt
+          git commit -m "Add optimized verified open-face soldier candidate"
+          git push origin HEAD:experiment/rifle-axis-fit
+      - name: Upload actual Three.js render proof
+        uses: actions/upload-artifact@v4
+        with:
+          name: gf1-optimized-open-face-operative-proof
+          path: artifacts/*.png
+          if-no-files-found: error
+          retention-days: 7
+
   lobby-browser:
     runs-on: ubuntu-latest
     timeout-minutes: 15
