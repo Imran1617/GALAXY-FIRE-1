@@ -79,7 +79,7 @@ window.gf1Ready=new Promise((resolve,reject)=>{
     return {...leftHandIKInfo};
   };
   window.gf1EnableLeftHandIK=(enabled=true)=>{leftHandIKEnabled=!!enabled;return {...leftHandIKInfo,enabled:leftHandIKEnabled};};
-  window.gf1SetWeaponAnimation=(name)=>{const clip=Object.keys(actions).find(n=>n.toLowerCase()===name.toLowerCase());if(!clip)throw new Error('Animation missing: '+name);const next=actions[clip];next.reset().fadeIn(.12).play();active?.fadeOut(.12);active=next;leftHandIKEnabled=!/reload|pistol/i.test(clip);return {clip,leftHandIKEnabled};};
+  window.gf1SetWeaponAnimation=(name)=>{const clip=Object.keys(actions).find(n=>n.toLowerCase()===name.toLowerCase());if(!clip)throw new Error('Animation missing: '+name);const next=actions[clip];if(next!==active){next.reset().fadeIn(.12).play();active?.fadeOut(.12);active=next;}else{next.enabled=true;next.paused=false;next.play();}leftHandIKEnabled=!/reload|pistol/i.test(clip);return {clip,leftHandIKEnabled};};
   window.gf1GetLeftHandIKReport=()=>({...leftHandIKInfo,enabled:leftHandIKEnabled});
   const boneOfTrack=name=>name.includes('bones[')?name.slice(name.indexOf('bones[')+6,name.indexOf(']',name.indexOf('bones['))):name.split('.')[0].replace(/^\\./,'');
   const upperBones=/^(Spine|Spine1|Spine2|Neck|Head|HeadTop_End|Jaw|LeftEye|RightEye|LeftShoulder|LeftArm|LeftForeArm|LeftHand.*|RightShoulder|RightArm|RightForeArm|RightHand.*|WeaponR)$/;
@@ -105,7 +105,7 @@ window.gf1Ready=new Promise((resolve,reject)=>{
   resolve(window.gf1Report);
  }).catch(error=>{status.textContent='GLTFLoader ERROR\n'+(error?.stack||error);reject(error);});
 });
-window.gf1Play=(pattern)=>{const name=Object.keys(actions).find(n=>pattern.test(n));if(!name)throw new Error('Animation missing: '+pattern);const next=actions[name];next.reset().fadeIn(.12).play();active?.fadeOut(.12);active=next;if(leftHandIK)leftHandIKEnabled=!/reload|pistol/i.test(name);return name};
+window.gf1Play=(pattern)=>{const name=Object.keys(actions).find(n=>pattern.test(n));if(!name)throw new Error('Animation missing: '+pattern);const next=actions[name];if(next!==active){next.reset().fadeIn(.12).play();active?.fadeOut(.12);active=next;}else{next.enabled=true;next.paused=false;next.play();}if(leftHandIK)leftHandIKEnabled=!/reload|pistol/i.test(name);return name};
 function frame(){requestAnimationFrame(frame);const dt=Math.min(clock.getDelta(),.05);mixer?.update(dt);if(leftHandIK&&leftHandIKEnabled){model.updateMatrixWorld(true);leftHandIK.update(1);}renderer.render(scene,camera)}frame();
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 </script></body></html>
