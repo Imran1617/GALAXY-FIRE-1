@@ -37,6 +37,48 @@ main{position:relative;z-index:1;max-width:1440px;margin:auto;padding:clamp(20px
 @media(max-width:850px){.stage{grid-template-columns:1fr;gap:4px;margin-top:0}.hero{min-height:390px;order:0}.hero .orbit{width:350px;height:350px}.side{max-width:560px;width:100%;margin:0 auto}.headline{font-size:58px}.hero-tag{bottom:12px}.footer{flex-wrap:wrap}}
 @media(max-width:440px){.top{height:65px;padding:0 13px}.brandname{font-size:20px}.emblem{width:34px;height:34px}.server{display:none}.currency{padding:7px 9px}.userbtn{padding:8px 10px}.headline{font-size:48px}.subline{font-size:14px}.hero{min-height:330px}.mode-card{padding:15px}.card-title{font-size:25px}.footer{font-size:10px}}
 .world-canvas{position:absolute;inset:0;width:100%;height:100%;z-index:1;opacity:.98;pointer-events:none}.hero{isolation:isolate}.hero:before{z-index:0}.orbit{z-index:1;pointer-events:none}.floor{z-index:1;pointer-events:none}.hero-tag{z-index:3}.hero.reduced-motion .world-canvas{display:none}
+
+/* Immersive battle-game launch lobby: full-screen 3D stage with compact HUD panels. */
+.shell{min-height:100svh;overflow:hidden}
+.top{position:fixed;inset:0 0 auto;height:72px;z-index:20;background:linear-gradient(180deg,rgba(3,8,15,.94),rgba(3,8,15,.62));border-bottom:1px solid rgba(111,210,232,.24)}
+main{position:static;max-width:none;margin:0;padding:0}
+.eyebrow{position:fixed;z-index:6;left:4.2vw;top:104px;font-size:11px;letter-spacing:4px;text-shadow:0 2px 12px #000}
+.headline{position:fixed;z-index:6;left:4vw;top:122px;max-width:520px;font-size:clamp(42px,5vw,66px);line-height:.88;text-shadow:0 5px 28px #000}
+.subline{position:fixed;z-index:6;left:4.2vw;top:194px;margin:0;font-size:14px;color:#c0d1df;text-shadow:0 2px 10px #000}
+.stage{display:block;min-height:0;margin:0}
+.hero{position:fixed;z-index:1;inset:72px 0 48px;min-height:0;width:100%;height:auto;overflow:hidden}
+.hero:before{width:60vw;height:60vw}
+.hero .orbit,.hero .floor{display:none}
+.hero-tag{position:fixed;left:4vw;bottom:76px;z-index:4;min-width:190px;border-left:3px solid var(--gold);background:linear-gradient(90deg,rgba(7,16,27,.88),transparent);text-shadow:0 2px 12px #000}
+.side{position:fixed;z-index:10;right:4vw;top:50%;transform:translateY(-43%);width:min(360px,31vw);gap:10px}
+.mode-card{background:linear-gradient(145deg,rgba(7,16,28,.88),rgba(4,10,19,.78));border-color:rgba(120,207,232,.32);backdrop-filter:blur(12px);box-shadow:0 20px 70px #0008}
+.card-title{font-size:25px}
+.mode{background:rgba(6,16,27,.82)}
+.map{background:rgba(6,16,27,.82)}
+.play{margin-top:12px}
+.stats{position:fixed;z-index:8;left:4vw;bottom:12px;width:min(390px,36vw);margin:0;background:transparent}
+.stat{background:rgba(5,13,23,.76);backdrop-filter:blur(8px);padding:8px}
+.stat b{font-size:19px}
+.footer{position:fixed;z-index:20;left:0;right:0;bottom:0;height:48px;padding:0 4vw;background:rgba(3,8,15,.78);backdrop-filter:blur(12px);border-top:1px solid rgba(137,190,226,.18)}
+.world-canvas{z-index:1}
+@media(max-width:850px){
+ .top{height:62px}.hero{inset:62px 0 0;height:auto;bottom:0}
+ .headline{top:88px;left:16px;font-size:44px}.eyebrow{top:72px;left:17px;font-size:9px}
+ .subline{top:137px;left:17px;font-size:12px;max-width:55vw}
+ .side{top:auto;bottom:64px;right:12px;left:12px;transform:none;width:auto;max-width:460px;margin:0 auto;gap:7px}
+ .mode-card{padding:12px 13px}.card-title{font-size:21px;margin-bottom:8px}
+ .card-kicker{font-size:9px}.mode{padding:8px 7px;font-size:15px}.mode small{font-size:9px}
+ .maprow{margin-top:7px}.map{padding:7px 3px;font-size:11px}.play{padding:11px;margin-top:9px;font-size:20px}
+ .guestrow{gap:7px}.secondary{padding:8px;font-size:13px}
+ .stats{display:none}.hero-tag{left:14px;bottom:calc(64px + 100%);display:none}
+ .footer{display:none}
+}
+@media(max-width:440px){
+ .headline{font-size:39px}.subline{top:130px;max-width:62vw}
+ .side{bottom:14px}.mode-card{padding:10px}.card-title{font-size:19px}
+ .mode{padding:7px 5px}.play{padding:10px}.secondary{padding:8px}
+}
+
 </style>
 </head>
 <body>
