@@ -7,6 +7,7 @@
 <script type="module">
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { CCDIKSolver } from 'three/addons/animation/CCDIKSolver.js';
 const status=document.querySelector('#status');
 const renderer=new THREE.WebGLRenderer({canvas:document.querySelector('#view'),antialias:true,preserveDrawingBuffer:true});
 renderer.setPixelRatio(1);renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;
@@ -15,7 +16,7 @@ scene.add(new THREE.HemisphereLight(0xd9efff,0x342d22,2.1));
 const key=new THREE.DirectionalLight(0xffe1b5,3.3);key.position.set(-5,9,8);scene.add(key);
 const rim=new THREE.DirectionalLight(0x5ccfff,2.2);rim.position.set(5,5,-6);scene.add(rim);
 const camera=new THREE.PerspectiveCamera(34,innerWidth/innerHeight,.1,100);camera.position.set(3.5,2.7,7.4);camera.lookAt(0,1.55,0);
-let mixer,actions={},model,active,weaponProp;
+let mixer,actions={},model,active,weaponProp,leftHandIK,leftHandTarget,leftHandIKEnabled=false,leftHandIKInfo=null;
 const clock=new THREE.Clock();
 window.gf1Ready=new Promise((resolve,reject)=>{
  Promise.all([new GLTFLoader().loadAsync('/candidate.glb'),new GLTFLoader().loadAsync('/candidate-prop.glb')]).then(([g,prop])=>{
@@ -38,7 +39,34 @@ window.gf1Ready=new Promise((resolve,reject)=>{
   camera.lookAt(fitCenter);
   mixer=new THREE.AnimationMixer(model);
   for(const clip of g.animations)actions[clip.name]=mixer.clipAction(clip);
-  active=actions['Rifle idle (low ready)']||actions['Rifle aim idle']||Object.values(actions)[0];active?.play();
+  active=actions['Rifle aim idle']||actions['Rifle idle (low ready)']||Object.values(actions)[0];active?.play();
+  // Calibrate one reusable left-hand grip target from the candidate's authored AIM pose.
+  // The target is then parented to the right-hand weapon, so it follows the rifle naturally.
+  const leftHand=model.getObjectByName('LeftHand');
+  const leftForeArm=model.getObjectByName('LeftForeArm');
+  const leftArm=model.getObjectByName('LeftArm');
+  const leftShoulder=model.getObjectByName('LeftShoulder');
+  const ikMesh=meshesForIK(model);
+  function meshesForIK(root){let found=null;root.traverse(o=>{if(!found&&o.isSkinnedMesh)found=o});return found;}
+  if(leftHand&&leftForeArm&&leftArm&&leftShoulder&&ikMesh){
+    mixer.update(0.35); model.updateMatrixWorld(true); weaponProp.updateMatrixWorld(true);
+    const gripWorld=new THREE.Vector3();leftHand.getWorldPosition(gripWorld);
+    const gripLocal=weaponProp.worldToLocal(gripWorld.clone());
+    leftHandTarget=new THREE.Bone();leftHandTarget.name='GF1_LeftHand_WeaponGrip_Target';
+    weaponProp.add(leftHandTarget);leftHandTarget.position.copy(gripLocal);
+    const bones=ikMesh.skeleton.bones;
+    const idx=name=>bones.findIndex(b=>b.name===name);
+    const targetIndex=bones.length;bones.push(leftHandTarget);
+    const handIndex=idx('LeftHand'),forearmIndex=idx('LeftForeArm'),armIndex=idx('LeftArm'),shoulderIndex=idx('LeftShoulder');
+    if([handIndex,forearmIndex,armIndex,shoulderIndex].every(n=>n>=0)){
+      leftHandIK=new CCDIKSolver(ikMesh,[{target:targetIndex,effector:handIndex,links:[{index:forearmIndex},{index:armIndex},{index:shoulderIndex}],iteration:12,minAngle:0,maxAngle:Math.PI,blendFactor:1}]);
+      leftHandIKEnabled=true;
+      leftHandIKInfo={enabled:true,target:'weapon-relative authored aim hand position',targetIndex,handIndex,forearmIndex,armIndex,shoulderIndex,gripLocal:gripLocal.toArray(),skeletonBoneCount:bones.length};
+    } else leftHandIKInfo={enabled:false,error:'Required left-arm bones missing',indices:{handIndex,forearmIndex,armIndex,shoulderIndex}};
+  } else leftHandIKInfo={enabled:false,error:'Required skinned mesh or left-arm bones missing'};
+  window.gf1EnableLeftHandIK=(enabled=true)=>{leftHandIKEnabled=!!enabled;return {...leftHandIKInfo,enabled:leftHandIKEnabled};};
+  window.gf1SetWeaponAnimation=(name)=>{const clip=Object.keys(actions).find(n=>n.toLowerCase()===name.toLowerCase());if(!clip)throw new Error('Animation missing: '+name);const next=actions[clip];next.reset().fadeIn(.12).play();active?.fadeOut(.12);active=next;leftHandIKEnabled=!/reload|pistol/i.test(clip);return {clip,leftHandIKEnabled};};
+  window.gf1GetLeftHandIKReport=()=>({...leftHandIKInfo,enabled:leftHandIKEnabled});
   const boneOfTrack=name=>name.includes('bones[')?name.slice(name.indexOf('bones[')+6,name.indexOf(']',name.indexOf('bones['))):name.split('.')[0].replace(/^\\./,'');
   const upperBones=/^(Spine|Spine1|Spine2|Neck|Head|HeadTop_End|Jaw|LeftEye|RightEye|LeftShoulder|LeftArm|LeftForeArm|LeftHand.*|RightShoulder|RightArm|RightForeArm|RightHand.*|WeaponR)$/;
   const lowerBones=/^(Hips|LeftUpLeg|LeftLeg|LeftFoot|LeftToeBase|LeftToe_End|RightUpLeg|RightLeg|RightFoot|RightToeBase|RightToe_End)$/;
@@ -58,12 +86,12 @@ window.gf1Ready=new Promise((resolve,reject)=>{
   };
   const meshes=[];model.traverse(o=>{if(o.isMesh)meshes.push(o)});
   const skinned=meshes.filter(o=>o.isSkinnedMesh).length;
-  window.gf1Report={three:THREE.REVISION,clipNames:g.animations.map(x=>x.name),meshCount:meshes.length,skinnedMeshCount:skinned,materialCount:new Set(meshes.flatMap(m=>Array.isArray(m.material)?m.material:[m.material])).size,textureCount:new Set(meshes.flatMap(m=>(Array.isArray(m.material)?m.material:[m.material]).flatMap(mat=>Object.values(mat).filter(v=>v&&v.isTexture)))).size,weaponPropMeshCount:(()=>{let n=0;prop.scene.traverse(o=>{if(o.isMesh)n++});return n})(),weaponSocketFound:!!weaponSocket,weaponSocketParent:weaponSocket.parent?.name||null,trackNames:Object.fromEntries(['Rifle aim idle','Rifle sprint','Rifle walk (aiming)'].map(n=>[n,g.animations.find(c=>c.name===n)?.tracks.map(t=>t.name)||[]])),bones:(()=>{const a=[];model.traverse(o=>{if(o.isBone)a.push({name:o.name,parent:o.parent?.name||null})});return a})(),bounds:{x:s.x,y:s.y,z:s.z}};
+  window.gf1Report={three:THREE.REVISION,clipNames:g.animations.map(x=>x.name),meshCount:meshes.length,skinnedMeshCount:skinned,materialCount:new Set(meshes.flatMap(m=>Array.isArray(m.material)?m.material:[m.material])).size,textureCount:new Set(meshes.flatMap(m=>(Array.isArray(m.material)?m.material:[m.material]).flatMap(mat=>Object.values(mat).filter(v=>v&&v.isTexture)))).size,weaponPropMeshCount:(()=>{let n=0;prop.scene.traverse(o=>{if(o.isMesh)n++});return n})(),weaponSocketFound:!!weaponSocket,weaponSocketParent:weaponSocket.parent?.name||null,leftHandIK:leftHandIKInfo,trackNames:Object.fromEntries(['Rifle aim idle','Rifle sprint','Rifle walk (aiming)'].map(n=>[n,g.animations.find(c=>c.name===n)?.tracks.map(t=>t.name)||[]])),bones:(()=>{const a=[];model.traverse(o=>{if(o.isBone)a.push({name:o.name,parent:o.parent?.name||null})});return a})(),bounds:{x:s.x,y:s.y,z:s.z}};
   status.textContent='GLTFLoader PASS\n'+JSON.stringify(window.gf1Report,null,2);
   resolve(window.gf1Report);
  }).catch(error=>{status.textContent='GLTFLoader ERROR\n'+(error?.stack||error);reject(error);});
 });
 window.gf1Play=(pattern)=>{const name=Object.keys(actions).find(n=>pattern.test(n));if(!name)throw new Error('Animation missing: '+pattern);const next=actions[name];next.reset().fadeIn(.12).play();active?.fadeOut(.12);active=next;return name};
-function frame(){requestAnimationFrame(frame);const dt=Math.min(clock.getDelta(),.05);mixer?.update(dt);renderer.render(scene,camera)}frame();
+function frame(){requestAnimationFrame(frame);const dt=Math.min(clock.getDelta(),.05);mixer?.update(dt);if(leftHandIK&&leftHandIKEnabled){model.updateMatrixWorld(true);leftHandIK.update(1);}renderer.render(scene,camera)}frame();
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 </script></body></html>
