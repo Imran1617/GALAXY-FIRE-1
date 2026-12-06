@@ -72,3 +72,11 @@ A phase is not complete merely because code was written. It requires working beh
 - Evidence: `PHASE_2_ASSET_PROGRESS.md`; browser test run #47684118833 passed 4/4.
 - Still open: detailed original environment/island, final rifle pose/hand support, cinematic lobby composition, and physical Android performance validation.
 - Do not mark Phase 2 complete until the environment and character visual gate both pass.
+
+
+## Progress register — immersive lobby checkpoint (2026-12-06)
+- Existing opening lobby now uses a full-screen 3D stage and game-HUD layout; Play as Guest, Login and Create Account remain available on the opening screen.
+- Full operative framing, rifle aim idle, and tropical palm silhouette pass recorded.
+- Browser evidence: run #47690003615, **4/4 tests passed**, screenshot artifact `16005180024`.
+- Phase 2 remains **IN PROGRESS**: current island/outpost art is still stylized/low-poly and needs a substantial realism pass; Android performance remains unverified.
+- Phase 3 remains **IN PROGRESS / NOT COMPLETE** until the opening lobby's final visual quality and all lobby actions are accepted.
