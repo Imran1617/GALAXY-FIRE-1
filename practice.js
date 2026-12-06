@@ -295,7 +295,7 @@ for(let i=0;i<(modeKey === "clash_squad" ? 4 : 8);i++){
   arm.rotation.z=side*-.2;botArms.push({mesh:arm,side});
   botLegs.push(part(bot,new THREE.CapsuleGeometry(.14,.58,4,7),botMat,side*.2,.43,0));
  }
- const indoorSpawns=[[-13,-12],[14,-17],[-17,16],[18,15]];
+ const indoorSpawns=[[-10,0],[10,0],[0,-11],[0,11]]; // Spawn the practice squad in open sightlines around the player; indoor building spawns trapped their patrol/LOS route.
  if(i<indoorSpawns.length){bot.position.set(indoorSpawns[i][0]+(Math.random()-.5)*1.4,0,indoorSpawns[i][1]+(Math.random()-.5)*1.5);}
  else{bot.position.set((Math.random()-.5)*34,0,-12-Math.random()*26);}
  const bar=makeHealthBar();
