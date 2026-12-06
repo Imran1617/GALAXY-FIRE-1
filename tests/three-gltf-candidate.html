@@ -52,6 +52,10 @@ window.gf1Ready=new Promise((resolve,reject)=>{
     mixer.update(0.35); model.updateMatrixWorld(true); weaponProp.updateMatrixWorld(true);
     const gripWorld=new THREE.Vector3();leftHand.getWorldPosition(gripWorld);
     const gripLocal=weaponProp.worldToLocal(gripWorld.clone());
+    // Rifle asset longitudinal axis is local +Y (origin at the firing-hand grip).
+    // Move the support-hand target forward along the handguard, away from the stock.
+    const foregripLocalOffset=new THREE.Vector3(0,0.18,0);
+    gripLocal.add(foregripLocalOffset);
     leftHandTarget=new THREE.Bone();leftHandTarget.name='GF1_LeftHand_WeaponGrip_Target';
     weaponProp.add(leftHandTarget);leftHandTarget.position.copy(gripLocal);
     const bones=ikMesh.skeleton.bones;
@@ -73,6 +77,8 @@ window.gf1Ready=new Promise((resolve,reject)=>{
     const hand=model.getObjectByName('LeftHand');
     const handWorld=new THREE.Vector3();hand.getWorldPosition(handWorld);
     const local=weaponProp.worldToLocal(handWorld.clone());
+    // Keep the support hand on the rifle's forward handguard, not beside the stock.
+    local.add(new THREE.Vector3(0,0.18,0));
     leftHandTarget.position.copy(local);leftHandTarget.updateMatrixWorld(true);
     leftHandIKEnabled=true;
     leftHandIKInfo={...leftHandIKInfo,enabled:true,target:'calibrated from authored aim pose after weapon orientation/offset',gripLocal:local.toArray()};
