@@ -5,7 +5,7 @@ test('render rifle grip-offset fit matrix across combat animations',async({page}
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.setViewportSize({width:1100,height:850});
  await page.goto('http://127.0.0.1:4173/tests/three-gltf-candidate.html');
- await page.waitForFunction(()=>window.gf1Report || document.querySelector('#status')?.textContent.startsWith('Error'),{timeout:90000}).catch(()=>{});
+ await page.waitForFunction(()=>window.gf1Report || document.querySelector('#status')?.textContent.startsWith('GLTFLoader ERROR'),{timeout:90000}).catch(()=>{});
  const status=await page.locator('#status').textContent();
  const report=await page.evaluate(()=>window.gf1Report);
  if(!report) throw new Error('Candidate failed to initialize: '+status);
