@@ -19,7 +19,11 @@ test('render rifle-axis fit matrix across all combat animations',async({page})=>
   ['y_plus_90','y',Math.PI/2],
   ['y_minus_90','y',-Math.PI/2],
   ['z_plus_90','z',Math.PI/2],
-  ['z_minus_90','z',-Math.PI/2]
+  ['z_minus_90','z',-Math.PI/2],
+  ['x_plus_90_y_plus_90','combo',[Math.PI/2,Math.PI/2,0]],
+  ['x_minus_90_y_plus_90','combo',[-Math.PI/2,Math.PI/2,0]],
+  ['x_plus_90_y_minus_90','combo',[Math.PI/2,-Math.PI/2,0]],
+  ['x_minus_90_y_minus_90','combo',[-Math.PI/2,-Math.PI/2,0]]
  ];
  const states=[
   ['idle',/^Rifle idle \(low ready\)$/i],
@@ -28,7 +32,8 @@ test('render rifle-axis fit matrix across all combat animations',async({page})=>
   ['reload',/^Rifle reload$/i]
  ];
  for(const [rotation,axis,angle] of rotations){
-  await page.evaluate(({axis,angle})=>window.gf1SetWeaponRotation(axis,angle),{axis,angle});
+  if(axis==='combo') await page.evaluate(e=>window.gf1SetWeaponEuler(...e),angle);
+  else await page.evaluate(({axis,angle})=>window.gf1SetWeaponRotation(axis,angle),{axis,angle});
   for(const [label,pattern] of states){
    const chosen=await page.evaluate(p=>window.gf1Play(new RegExp(p,'i')),pattern.source);
    expect(chosen).toBe(({idle:'Rifle idle (low ready)',aim:'Rifle aim idle',run:'Rifle run',reload:'Rifle reload'})[label]);
