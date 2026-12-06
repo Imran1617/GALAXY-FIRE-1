@@ -22,13 +22,13 @@ test('render rifle grip-offset fit matrix across combat animations',async({page}
  const extraStates=[
   ['walk_aiming',/^Rifle walk \(aiming\)$/i],
   ['sprint',/^Rifle sprint$/i],
-  ['fire_single',/^Rifle fire \\(single\\)$/i],
-  ['fire_auto',/^Rifle fire \\(full auto\\)$/i],
-  ['walk_back_aiming',/^Rifle walk back \\(aiming\\)$/i],
-  ['strafe_left_aiming',/^Rifle strafe left \\(aiming\\)$/i],
-  ['strafe_right_aiming',/^Rifle strafe right \\(aiming\\)$/i],
+  ['fire_single',/^Rifle fire \(single\)$/i],
+  ['fire_auto',/^Rifle fire \(full auto\)$/i],
+  ['walk_back_aiming',/^Rifle walk back \(aiming\)$/i],
+  ['strafe_left_aiming',/^Rifle strafe left \(aiming\)$/i],
+  ['strafe_right_aiming',/^Rifle strafe right \(aiming\)$/i],
   ['crouch_aim_idle',/^Crouch aim idle$/i],
-  ['crouch_walk_aiming',/^Crouch walk \\(aiming\\)$/i]
+  ['crouch_walk_aiming',/^Crouch walk \(aiming\)$/i]
  ];
  const expected={
   idle:'Rifle idle (low ready)',aim:'Rifle aim idle',run:'Rifle run',reload:'Rifle reload',
