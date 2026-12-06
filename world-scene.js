@@ -19,8 +19,8 @@ if (host && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
   const scene = new THREE.Scene();
   scene.fog = new THREE.FogExp2(0x0b2634, 0.027);
   const camera = new THREE.PerspectiveCamera(42, host.clientWidth / host.clientHeight, 0.1, 180);
-  camera.position.set(0, 8.2, 22);
-  camera.lookAt(0, 2.6, 0);
+  camera.position.set(0, 7.4, 17);
+  camera.lookAt(0, 2.1, 0);
 
   scene.add(new THREE.HemisphereLight(0x9be8ff, 0x17221f, 2.0));
   const key = new THREE.DirectionalLight(0xffd59a, 3.2);
@@ -186,8 +186,10 @@ if (host && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
     const center = bounds.getCenter(new THREE.Vector3());
     model.position.sub(center);
     model.position.y += size.y / 2;
-    model.scale.setScalar(4.35 / Math.max(size.y, 0.001));
-    model.position.set(0, -0.15, 6.1);
+    model.scale.setScalar(1.78 / Math.max(size.y, 0.001));
+    model.position.x = 0;
+    model.position.z = 6.1;
+    model.position.y -= 0.15;
     model.traverse((node) => {
       if (node.isMesh) {
         node.castShadow = true;
@@ -398,8 +400,8 @@ if (host && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
     dropship.rotation.z = Math.sin(frame*1.1)*.025;
     dust.rotation.y = frame * 0.12;
     camera.position.x = Math.sin(frame) * 0.65;
-    camera.position.y = 8.2 + Math.sin(frame * 1.4) * 0.18;
-    camera.lookAt(0, 2.6, 0);
+    camera.position.y = 7.4 + Math.sin(frame * 1.4) * 0.14;
+    camera.lookAt(0, 2.1, 0);
     renderer.render(scene, camera);
     host.classList.add("world-ready");
     requestAnimationFrame(tick);
