@@ -7,6 +7,7 @@
 <script type="module">
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { CCDIKSolver } from 'three/addons/animation/CCDIKSolver.js';
 const status=document.querySelector('#status');
 const renderer=new THREE.WebGLRenderer({canvas:document.querySelector('#view'),antialias:true,preserveDrawingBuffer:true});
@@ -19,7 +20,9 @@ const camera=new THREE.PerspectiveCamera(34,innerWidth/innerHeight,.1,100);camer
 let mixer,actions={},model,active,weaponProp,leftHandIK,leftHandTarget,leftHandIKEnabled=false,leftHandIKInfo=null;
 const clock=new THREE.Clock();
 window.gf1Ready=new Promise((resolve,reject)=>{
- Promise.all([new GLTFLoader().loadAsync('/candidate.glb'),new GLTFLoader().loadAsync('/candidate-prop.glb')]).then(([g,prop])=>{
+ const modelLoader=new GLTFLoader();modelLoader.setMeshoptDecoder(MeshoptDecoder);
+ const propLoader=new GLTFLoader();propLoader.setMeshoptDecoder(MeshoptDecoder);
+ Promise.all([modelLoader.loadAsync('/candidate.glb'),propLoader.loadAsync('/candidate-prop.glb')]).then(([g,prop])=>{
   model=g.scene;scene.add(model);
   const b=new THREE.Box3().setFromObject(model),s=b.getSize(new THREE.Vector3()),c=b.getCenter(new THREE.Vector3());
   model.position.sub(c);model.position.y+=s.y/2;
