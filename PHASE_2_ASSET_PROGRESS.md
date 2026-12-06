@@ -39,3 +39,13 @@ Branch: `experiment/rifle-axis-fit`
 **IN PROGRESS — soldier asset integration checkpoint passed; environment and full visual quality gate remain open.**
 
 Next: replace the primitive island with an original, detailed, mobile-optimized 3D environment; then verify the soldier's weapon pose in the actual lobby screenshot. Preserve the existing project and branch safeguards.
+
+
+## Lobby visual checkpoint — 2026-12-06
+- Reworked the existing opening lobby into a full-screen 3D stage with compact game-HUD panels, keeping Play as Guest, Login and Create Account on the opening screen.
+- Reframed the camera so the full operative is visible beside the mode/map panel; removed the overlapping statistics panel from the interaction area.
+- Improved tropical palm silhouettes with curved tapered fronds and central ribs.
+- Switched the lobby's default pose to the available Rifle aim idle animation.
+- Browser run #47690003615 on commit `4cd9c6c7d1c7bc8230c93734f74c4bbf6a475e06`: **4/4 Playwright tests passed**.
+- Genuine opening-lobby screenshot artifact: `16005180024`, file `galaxy-fire-1-opening-lobby.png`.
+- This is a lobby layout/camera checkpoint, not a realism gate pass. The island, rocks, vegetation and outpost still need substantial art-quality improvement; no Android handset performance test has been done.
