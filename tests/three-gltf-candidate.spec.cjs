@@ -12,6 +12,7 @@ test('render rifle grip-offset fit matrix across combat animations',async({page}
  expect(report.three).toBe('161');
  expect(report.meshCount).toBeGreaterThan(0);
  expect(report.skinnedMeshCount).toBeGreaterThan(0);
+ expect(report.leftHandIK?.enabled).toBe(true);
  fs.mkdirSync('artifacts',{recursive:true});
  const rotations=[['y_plus_90',Math.PI/2],['y_minus_90',-Math.PI/2]];
  const offsets=[-0.05,0,0.05];
@@ -69,6 +70,18 @@ test('render rifle grip-offset fit matrix across combat animations',async({page}
  expect(blend.upperTrackCount).toBeGreaterThan(0);
  await page.waitForTimeout(500);
  await page.screenshot({path:'artifacts/rifle-y_plus_90-sprint_blended_aim_upper.png'});
+ const ikStates=[['Rifle aim idle','aim'],['Rifle walk (aiming)','walk_aiming'],['Rifle sprint','sprint'],['Crouch aim idle','crouch_aim'],['Crouch walk (aiming)','crouch_walk'],['Rifle reload','reload']];
+ const ikResults=[];
+ for(const [animation,label] of ikStates){
+  const state=await page.evaluate(name=>window.gf1SetWeaponAnimation(name),animation);
+  await page.waitForTimeout(450);
+  const ik=await page.evaluate(()=>window.gf1GetLeftHandIKReport());
+  expect(ik.enabled).toBe(!/reload/i.test(animation));
+  ikResults.push({animation,label,enabled:ik.enabled});
+  await page.screenshot({path:`artifacts/ik-left-hand-${label}.png`});
+ }
+ report.leftHandIKStates=ikResults;
+
  report.sprintAimBlend=blend;
  expect(errors).toEqual([]);
  report.rotations=rotations.map(([name,angle])=>({name,angle}));
