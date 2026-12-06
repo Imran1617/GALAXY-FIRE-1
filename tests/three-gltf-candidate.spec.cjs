@@ -11,10 +11,10 @@ test('load GLB with production Three.js revision and render animation states',as
  expect(report.skinnedMeshCount).toBeGreaterThan(0);
  expect(report.clipNames.length).toBeGreaterThanOrEqual(3);
  fs.mkdirSync('artifacts',{recursive:true});
- const states=[['idle',/^Idle$/i],['aim',/^Rifle aim idle$/i],['run',/^Run$/i],['reload',/^Rifle reload$/i]];
+ const states=[['idle',/^Rifle idle \(low ready\)$/i],['aim',/^Rifle aim idle$/i],['run',/^Rifle run$/i],['reload',/^Rifle reload$/i]];
  for(const [label,pattern] of states){
   const chosen=await page.evaluate(p=>window.gf1Play(new RegExp(p,'i')),pattern.source);
-  expect(chosen).toBe(({idle:'Idle',aim:'Rifle aim idle',run:'Run',reload:'Rifle reload'})[label]);
+  expect(chosen).toBe(({idle:'Rifle idle (low ready)',aim:'Rifle aim idle',run:'Rifle run',reload:'Rifle reload'})[label]);
   expect(chosen).toBe(({idle:'Idle',aim:'Rifle aim idle',run:'Run',reload:'Rifle reload'})[label]);
   await page.waitForTimeout(900);
   await page.screenshot({path:'artifacts/gf1-three-'+label+'.png'});
