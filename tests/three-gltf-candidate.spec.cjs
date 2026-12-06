@@ -60,6 +60,14 @@ test('render rifle grip-offset fit matrix across combat animations',async({page}
    }
   }
  }
+ await page.evaluate(()=>window.gf1SetWeaponRotation('y',Math.PI/2));
+ await page.evaluate(()=>window.gf1SetWeaponOffset(0,0,0));
+ const blend=await page.evaluate(()=>window.gf1PlayBlended('Rifle sprint','Rifle aim idle'));
+ expect(blend.lowerTrackCount).toBeGreaterThan(0);
+ expect(blend.upperTrackCount).toBeGreaterThan(0);
+ await page.waitForTimeout(500);
+ await page.screenshot({path:'artifacts/rifle-y_plus_90-sprint_blended_aim_upper.png'});
+ report.sprintAimBlend=blend;
  expect(errors).toEqual([]);
  report.rotations=rotations.map(([name,angle])=>({name,angle}));
  report.offsets=offsets;
