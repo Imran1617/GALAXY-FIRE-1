@@ -10,6 +10,7 @@ test('load GLB with production Three.js revision and render animation states',as
  expect(report.meshCount).toBeGreaterThan(0);
  expect(report.skinnedMeshCount).toBeGreaterThan(0);
  expect(report.clipNames.length).toBeGreaterThanOrEqual(3);
+ fs.mkdirSync('artifacts',{recursive:true});
  const states=[['idle',/idle/i],['aim',/aim/i],['run',/run/i],['reload',/reload/i]];
  for(const [label,pattern] of states){
   const chosen=await page.evaluate(p=>window.gf1Play(new RegExp(p,'i')),pattern.source);
@@ -18,6 +19,5 @@ test('load GLB with production Three.js revision and render animation states',as
   report['selected_'+label]=chosen;
  }
  expect(errors).toEqual([]);
- fs.mkdirSync('artifacts',{recursive:true});
  fs.writeFileSync('artifacts/gf1-three-report.json',JSON.stringify(report,null,2));
 });
