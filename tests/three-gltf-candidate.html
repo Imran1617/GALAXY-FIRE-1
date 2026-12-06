@@ -27,7 +27,7 @@ window.gf1Ready=new Promise((resolve,reject)=>{
   const fitted=new THREE.Box3().setFromObject(model),fitSize=fitted.getSize(new THREE.Vector3()),fitCenter=fitted.getCenter(new THREE.Vector3());
   const fov=THREE.MathUtils.degToRad(camera.fov);
   const distance=Math.max(fitSize.y/(2*Math.tan(fov/2)),fitSize.x/(2*Math.tan(fov/2))*camera.aspect,fitSize.z)*1.45;
-  camera.position.set(fitCenter.x+distance*.12,fitCenter.y+fitSize.y*.08,fitCenter.z+distance*1.65);
+  camera.position.set(fitCenter.x,fitCenter.y,fitCenter.z+distance*3.5);
   camera.lookAt(fitCenter);
   mixer=new THREE.AnimationMixer(model);
   for(const clip of g.animations)actions[clip.name]=mixer.clipAction(clip);
