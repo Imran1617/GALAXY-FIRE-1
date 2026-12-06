@@ -1,0 +1,55 @@
+name: Build GALAXY FIRE 1 Character Alternatives
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-alternatives:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      ARA3D_VERSION: "0.9.0"
+      ARA3D_CACHE: ${{ github.workspace }}/.ara3d-cache
+    steps:
+      - name: Checkout existing game repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Cache Ara character data
+        uses: actions/cache@v4
+        with:
+          path: .ara3d-cache
+          key: ara3d-data-${{ runner.os }}-${{ env.ARA3D_VERSION }}
+          restore-keys: |
+            ara3d-data-${{ runner.os }}-
+
+      - name: Generate six distinct rigged human candidates
+        run: >-
+          npx -y "ara3d@${ARA3D_VERSION}" export
+          --random 101-106
+          --detail medium
+          --formats glb,zip
+          --animations idle,locomotion,shooter
+          --weapon rifle
+          --carry backpack
+          --out dist/character-alternatives
+
+      - name: Record candidate inventory
+        run: |
+          find dist/character-alternatives -type f -printf '%p %s bytes\n'
+          test "$(find dist/character-alternatives -type f -name '*.glb' | wc -l)" -ge 6
+
+      - name: Upload character alternatives for visual review
+        uses: actions/upload-artifact@v4
+        with:
+          name: galaxy-fire-character-alternatives
+          path: dist/character-alternatives/**
+          if-no-files-found: error
+          retention-days: 7
