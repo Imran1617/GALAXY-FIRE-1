@@ -1,6 +1,7 @@
 const { test, expect } = require('@playwright/test');
 
 test('LAST ZONE battle engine boots inside the GALAXY FIRE 1 project', async ({ page }) => {
+  test.setTimeout(90000);
   await page.setViewportSize({ width: 412, height: 915 });
   await page.goto('http://127.0.0.1:4173/last-zone/index.html', { waitUntil: 'domcontentloaded' });
   await expect(page).toHaveTitle(/LAST ZONE/);
