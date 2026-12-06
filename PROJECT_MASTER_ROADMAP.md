@@ -1,0 +1,58 @@
+# GALAXY FIRE 1 — Fixed Master Roadmap
+
+This is the project's controlling roadmap. Work must follow these six phases in order. Do not silently replace, skip, or expand the plan. Any proposed change must be explained to the user first.
+
+## Non-negotiable project safeguards
+- Work incrementally in the isolated branch `experiment/rifle-axis-fit`.
+- Keep `main` unchanged unless the user explicitly approves a later merge.
+- Do not modify the Supabase project as part of these phases unless a specific task requires it and the user approves.
+- Do not rebuild or duplicate the project unnecessarily; inspect and improve the existing project first.
+- Do not claim a phase is complete without evidence.
+- For each meaningful visual/gameplay milestone, provide a genuine screenshot captured from this project, not a web reference, mockup, or generated substitute.
+- If a test fails, report it honestly and fix it before marking the relevant checkpoint passed.
+- Final ZIP/deployment package is produced only after the planned final tests.
+
+## Phase 1 — Technical foundation audit
+- Audit the existing engine, rendering pipeline, 3D assets, character model, environment, animations, and mobile compatibility.
+- Determine with evidence whether the current technology and assets can reach the requested visual quality.
+- Identify the largest blockers and recommend continue/upgrade versus technology change.
+- Preserve main branch and Supabase.
+
+## Phase 2 — Realistic 3D world
+- Build or integrate an original realistic human soldier with visible face, body, clothing, and suitable animations.
+- Build a detailed original 3D island with terrain, buildings, vegetation, sky, lighting, and shadows.
+- Establish a cinematic third-person camera.
+- Optimize for mobile performance.
+- Validate with genuine in-project screenshots and performance checks.
+
+## Phase 3 — Game-style opening lobby
+- Opening the app shows an animated 3D battle lobby immediately.
+- Soldier and battlefield belong to the same convincing 3D scene.
+- Login, Create Account, and Play as Guest are available on the lobby screen.
+- Avoid a website/dashboard-style opening screen or an unnecessary separate guest page.
+- Validate all lobby actions and provide a genuine screenshot.
+
+## Phase 4 — Core gameplay
+- Character movement: walk/run, jump, crouch, and controls.
+- Weapon handling: hold, aim, shoot, reload, ammo, and damage.
+- Enterable buildings, loot, and weapons.
+- Battle Royale and Clash Squad modes.
+- Complete guest/offline bot practice match.
+- Test the full match loop, not just isolated buttons.
+
+## Phase 5 — Online multiplayer
+- Online rooms and matchmaking.
+- Squad/player synchronization and authoritative match runtime.
+- Voice chat and other multiplayer features.
+- Security review and carefully scoped Supabase integration.
+- Do not claim multiplayer is complete until real multi-client tests pass.
+
+## Phase 6 — Final testing and delivery
+- Android/mobile browser testing.
+- End-to-end testing from app launch through match completion.
+- Fix blocking bugs and verify performance and security.
+- Produce the final ZIP and deployment instructions/package.
+- Only call the project complete when the final acceptance tests pass.
+
+## Phase gates
+A phase is not complete merely because code was written. It requires working behavior, passing relevant tests, and evidence. The user may review the genuine screenshots at each visual checkpoint. Do not proceed past a failed critical gate without explaining the failure and proposed correction.
