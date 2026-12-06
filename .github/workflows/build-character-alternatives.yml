@@ -58,6 +58,7 @@ jobs:
           --animations idle,locomotion,shooter
           --weapon rifle
           --carry backpack
+          --separate-props
           --out dist/open-face-soldier
 
       - name: Record preset inventory
@@ -72,7 +73,14 @@ jobs:
         run: |
           CANDIDATE="$(find dist/open-face-soldier -type f -name '*.glb' -print -quit)"
           test -n "$CANDIDATE"
+          BUNDLE="$(find dist/open-face-soldier -type f -name '*.zip' -print -quit)"
+          test -n "$BUNDLE"
+          mkdir -p dist/separate-props
+          unzip -o "$BUNDLE" -d dist/separate-props >/dev/null
+          PROP="$(find dist/separate-props -type f -iname '*rifle*.glb' -print -quit)"
+          test -n "$PROP"
           cp "$CANDIDATE" candidate.glb
+          cp "$PROP" candidate-prop.glb
           npm install --no-save @playwright/test three@0.161.0
           npx playwright install --with-deps chromium
           python3 -m http.server 4173 --bind 127.0.0.1 >/tmp/gf1-http.log 2>&1 &
