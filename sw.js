@@ -1,4 +1,4 @@
-const CACHE_NAME = "galaxy-fire-shell-v1";
+const CACHE_NAME = "galaxy-fire-shell-v2";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -8,7 +8,8 @@ const APP_SHELL = [
   "./practice.js",
   "./manifest.webmanifest",
   "./icons/gf1.svg",
-  "./assets/galaxy_fire_operative_rigged_001.glb"
+  "./assets/gf1_open_face_soldier.glb",
+  "./assets/gf1_open_face_soldier_rifle.glb"
 ];
 
 self.addEventListener("install", event => {
