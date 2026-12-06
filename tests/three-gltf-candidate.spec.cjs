@@ -1,6 +1,6 @@
 const {test,expect}=require('@playwright/test');
 const fs=require('fs');
-test('load GLB with production Three.js revision and render animation states',async({page})=>{
+test('render rifle-axis fit matrix across all combat animations',async({page})=>{
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.setViewportSize({width:1100,height:850});
  await page.goto('http://127.0.0.1:4173/tests/three-gltf-candidate.html');
@@ -11,14 +11,30 @@ test('load GLB with production Three.js revision and render animation states',as
  expect(report.skinnedMeshCount).toBeGreaterThan(0);
  expect(report.clipNames.length).toBeGreaterThanOrEqual(3);
  fs.mkdirSync('artifacts',{recursive:true});
- const states=[['idle',/^Rifle idle \(low ready\)$/i],['aim',/^Rifle aim idle$/i],['run',/^Rifle run$/i],['reload',/^Rifle reload$/i]];
- for(const [label,pattern] of states){
-  const chosen=await page.evaluate(p=>window.gf1Play(new RegExp(p,'i')),pattern.source);
-  expect(chosen).toBe(({idle:'Rifle idle (low ready)',aim:'Rifle aim idle',run:'Rifle run',reload:'Rifle reload'})[label]);
-  await page.waitForTimeout(900);
-  await page.screenshot({path:'artifacts/gf1-three-'+label+'.png'});
-  report['selected_'+label]=chosen;
+ const rotations=[
+  ['zero','x',0],
+  ['x_plus_90','x',Math.PI/2],
+  ['x_minus_90','x',-Math.PI/2],
+  ['z_plus_90','z',Math.PI/2],
+  ['z_minus_90','z',-Math.PI/2]
+ ];
+ const states=[
+  ['idle',/^Rifle idle \(low ready\)$/i],
+  ['aim',/^Rifle aim idle$/i],
+  ['run',/^Rifle run$/i],
+  ['reload',/^Rifle reload$/i]
+ ];
+ for(const [rotation,axis,angle] of rotations){
+  await page.evaluate(({axis,angle})=>window.gf1SetWeaponRotation(axis,angle),{axis,angle});
+  for(const [label,pattern] of states){
+   const chosen=await page.evaluate(p=>window.gf1Play(new RegExp(p,'i')),pattern.source);
+   expect(chosen).toBe(({idle:'Rifle idle (low ready)',aim:'Rifle aim idle',run:'Rifle run',reload:'Rifle reload'})[label]);
+   await page.waitForTimeout(900);
+   await page.screenshot({path:`artifacts/rifle-${rotation}-${label}.png`});
+  }
  }
  expect(errors).toEqual([]);
- fs.writeFileSync('artifacts/gf1-three-report.json',JSON.stringify(report,null,2));
+ report.rotationMatrix=rotations.map(([name,axis,angle])=>({name,axis,angle}));
+ report.states=states.map(([name])=>name);
+ fs.writeFileSync('artifacts/rifle-axis-matrix-report.json',JSON.stringify(report,null,2));
 });
