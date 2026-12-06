@@ -66,18 +66,17 @@ jobs:
           find dist/all-presets -type f -name '*.glb' -printf '%p %s bytes\n' | sort
           test "$(find dist/all-presets -type f -name '*.glb' | wc -l)" -ge 30
 
-      - name: Verify open-face candidate output
-        run: test -n "$(find dist/open-face-soldier -type f -name '*.glb' -print -quit)"
-
       - name: Verify candidate with actual Three.js GLTFLoader and Playwright
         run: |
-          CANDIDATE="$(find dist/open-face-soldier -type f -name '*.glb' -print -quit)"
-          test -n "$CANDIDATE"
           BUNDLE="$(find dist/open-face-soldier -type f -name '*.zip' -print -quit)"
           test -n "$BUNDLE"
           mkdir -p dist/separate-props
           unzip -o "$BUNDLE" -d dist/separate-props >/dev/null
+          echo 'Contents of Ara separate-props bundle:'
+          find dist/separate-props -type f -printf '%p %s bytes\n' | sort
+          CANDIDATE="$(find dist/separate-props -type f -name '*.glb' ! -iname '*rifle*.glb' -print -quit)"
           PROP="$(find dist/separate-props -type f -iname '*rifle*.glb' -print -quit)"
+          test -n "$CANDIDATE"
           test -n "$PROP"
           cp "$CANDIDATE" candidate.glb
           cp "$PROP" candidate-prop.glb
