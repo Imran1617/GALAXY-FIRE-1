@@ -65,6 +65,19 @@ window.gf1Ready=new Promise((resolve,reject)=>{
       leftHandIKInfo={enabled:true,target:'weapon-relative authored aim hand position',targetIndex,handIndex,forearmIndex,armIndex,shoulderIndex,gripLocal:gripLocal.toArray(),skeletonBoneCount:bones.length};
     } else leftHandIKInfo={enabled:false,error:'Required left-arm bones missing',indices:{handIndex,forearmIndex,armIndex,shoulderIndex}};
   } else leftHandIKInfo={enabled:false,error:'Required skinned mesh or left-arm bones missing'};
+  window.gf1CalibrateLeftHandGrip=()=>{
+    const aim=actions['Rifle aim idle'];
+    if(!aim)throw new Error('Rifle aim idle animation missing for grip calibration');
+    mixer.stopAllAction();aim.reset().play();active=aim;mixer.update(0.35);
+    model.updateMatrixWorld(true);weaponProp.updateMatrixWorld(true);
+    const hand=model.getObjectByName('LeftHand');
+    const handWorld=new THREE.Vector3();hand.getWorldPosition(handWorld);
+    const local=weaponProp.worldToLocal(handWorld.clone());
+    leftHandTarget.position.copy(local);leftHandTarget.updateMatrixWorld(true);
+    leftHandIKEnabled=true;
+    leftHandIKInfo={...leftHandIKInfo,enabled:true,target:'calibrated from authored aim pose after weapon orientation/offset',gripLocal:local.toArray()};
+    return {...leftHandIKInfo};
+  };
   window.gf1EnableLeftHandIK=(enabled=true)=>{leftHandIKEnabled=!!enabled;return {...leftHandIKInfo,enabled:leftHandIKEnabled};};
   window.gf1SetWeaponAnimation=(name)=>{const clip=Object.keys(actions).find(n=>n.toLowerCase()===name.toLowerCase());if(!clip)throw new Error('Animation missing: '+name);const next=actions[clip];next.reset().fadeIn(.12).play();active?.fadeOut(.12);active=next;leftHandIKEnabled=!/reload|pistol/i.test(clip);return {clip,leftHandIKEnabled};};
   window.gf1GetLeftHandIKReport=()=>({...leftHandIKInfo,enabled:leftHandIKEnabled});
