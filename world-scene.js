@@ -10,7 +10,9 @@ if (host && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
   host.prepend(canvas);
 
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
-  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.7));
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.45));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.setSize(host.clientWidth, host.clientHeight, false);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -25,6 +27,10 @@ if (host && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
   scene.add(new THREE.HemisphereLight(0x9be8ff, 0x17221f, 2.0));
   const key = new THREE.DirectionalLight(0xffd59a, 3.2);
   key.position.set(-8, 15, 8);
+  key.castShadow = true;
+  key.shadow.mapSize.set(1024, 1024);
+  key.shadow.camera.left = -24; key.shadow.camera.right = 24;
+  key.shadow.camera.top = 24; key.shadow.camera.bottom = -24;
   scene.add(key);
   const rim = new THREE.PointLight(0x36d9ff, 35, 45);
   rim.position.set(7, 5, -4);
@@ -43,70 +49,197 @@ if (host && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
   sea.position.y = -1.2;
   scene.add(sea);
 
-  // Original procedural island: layered landform, beach shelf and rocky escarpment.
+  // Original Lion Island environment: a sculpted radial terrain mesh with a
+  // sandy shoreline, layered rock shelves, a winding access road and authored
+  // tropical vegetation. Geometry is deliberately batched into a small number
+  // of meshes to keep the opening scene practical on mobile devices.
   const island = new THREE.Group();
+  island.name = "GF1_LION_ISLAND_ENVIRONMENT";
   scene.add(island);
-  const land = new THREE.Mesh(new THREE.CylinderGeometry(10.8, 12.4, 2.8, 10, 3), islandMat);
-  land.position.set(0, -0.15, -1.5);
-  land.scale.set(1.28, 1, 0.86);
-  island.add(land);
-  const beach = new THREE.Mesh(new THREE.CylinderGeometry(12.0, 12.8, 0.5, 12), sandMat);
-  beach.position.set(0, -1.2, -1.5);
-  beach.scale.set(1.3, 1, 0.9);
-  island.add(beach);
-  for (let i = 0; i < 9; i++) {
-    const cliff = new THREE.Mesh(new THREE.ConeGeometry(2.7 + (i % 3) * 0.5, 4.2 + (i % 4) * 0.7, 5), rockMat);
-    const a = i / 9 * Math.PI * 2;
-    cliff.position.set(Math.cos(a) * 9.5, 0.7, -1.5 + Math.sin(a) * 7.1);
-    cliff.rotation.y = a;
-    island.add(cliff);
-  }
 
-  // Ridge line and distant volcanic silhouettes.
-  for (let i = 0; i < 7; i++) {
-    const mountain = new THREE.Mesh(new THREE.ConeGeometry(4.4 + (i % 2), 7 + (i % 3) * 1.7, 6), mat(i % 2 ? 0x243b43 : 0x30454a));
-    mountain.position.set(-22 + i * 7.3, 1.1, -19 - (i % 3) * 3);
-    mountain.rotation.y = i * 0.7;
-    scene.add(mountain);
-  }
-
-  // Small original outpost structures with lit windows.
-  const outpost = new THREE.Group();
-  for (let i = 0; i < 4; i++) {
-    const w = 1.8 + (i % 2) * 0.8, h = 1.8 + (i % 3) * 0.45;
-    const building = new THREE.Mesh(new THREE.BoxGeometry(w, h, 1.7), structureMat);
-    building.position.set(-6.2 + i * 4.1, h / 2 - 0.7, -5.8 - (i % 2) * 1.8);
-    outpost.add(building);
-    const roof = new THREE.Mesh(new THREE.BoxGeometry(w + 0.25, 0.18, 1.95), mat(0x172b36, 0.45, 0.55));
-    roof.position.set(building.position.x, h + 0.2 - 0.7, building.position.z);
-    outpost.add(roof);
-    const windowMat = new THREE.MeshBasicMaterial({ color: i % 2 ? 0x69e7ff : 0xffc66f });
-    for (let j = 0; j < 2; j++) {
-      const win = new THREE.Mesh(new THREE.PlaneGeometry(0.36, 0.48), windowMat);
-      win.position.set(building.position.x - 0.42 + j * 0.84, 0.65, building.position.z + 0.86);
-      outpost.add(win);
+  const terrainGeometry = new THREE.BufferGeometry();
+  const terrainPositions = [], terrainColors = [], terrainIndices = [];
+  const terrainRings = 22, terrainSegments = 72;
+  const terrainPalette = [
+    new THREE.Color(0x243e32), new THREE.Color(0x35543a),
+    new THREE.Color(0x526044), new THREE.Color(0x776d4b)
+  ];
+  for (let ringIndex = 0; ringIndex <= terrainRings; ringIndex++) {
+    const radius01 = ringIndex / terrainRings;
+    for (let segment = 0; segment <= terrainSegments; segment++) {
+      const angle = segment / terrainSegments * Math.PI * 2;
+      const edgeNoise = Math.sin(angle * 5.0 + 0.7) * 0.035 + Math.sin(angle * 9.0) * 0.018;
+      const radius = 11.6 * radius01 * (1 + edgeNoise);
+      const x = Math.cos(angle) * radius * 1.27;
+      const z = Math.sin(angle) * radius * 0.88;
+      const hillA = Math.exp(-(((x + 3.4) / 4.8) ** 2 + ((z + 2.2) / 4.1) ** 2));
+      const hillB = Math.exp(-(((x - 4.0) / 3.2) ** 2 + ((z + 4.0) / 3.7) ** 2));
+      const ridge = Math.max(0, Math.sin(angle * 2.4 + 0.8)) * radius01;
+      const roughness = Math.sin(x * 0.72 + z * 0.31) * 0.12 + Math.cos(z * 0.9 - x * 0.24) * 0.1;
+      const y = -0.72 + hillA * 2.2 + hillB * 1.25 + ridge * 0.55 * radius01 + roughness * radius01;
+      terrainPositions.push(x, y, z - 1.5);
+      const blend = THREE.MathUtils.clamp((y + 0.1) / 2.6, 0, 0.999);
+      const paletteIndex = Math.floor(blend * 3);
+      const terrainColor = terrainPalette[paletteIndex].clone().lerp(terrainPalette[paletteIndex + 1], blend * 3 - paletteIndex);
+      const variation = 0.94 + (Math.sin(x * 1.8 + z * 0.7) * 0.025);
+      terrainColor.multiplyScalar(variation);
+      terrainColors.push(terrainColor.r, terrainColor.g, terrainColor.b);
+      if (ringIndex < terrainRings && segment < terrainSegments) {
+        const a = ringIndex * (terrainSegments + 1) + segment;
+        const b = a + terrainSegments + 1;
+        terrainIndices.push(a, b, a + 1, b, b + 1, a + 1);
+      }
     }
+  }
+  terrainGeometry.setAttribute("position", new THREE.Float32BufferAttribute(terrainPositions, 3));
+  terrainGeometry.setAttribute("color", new THREE.Float32BufferAttribute(terrainColors, 3));
+  terrainGeometry.setIndex(terrainIndices);
+  terrainGeometry.computeVertexNormals();
+  const terrain = new THREE.Mesh(terrainGeometry, new THREE.MeshStandardMaterial({
+    vertexColors: true, roughness: 0.96, metalness: 0.01
+  }));
+  terrain.name = "GF1_Lion_Island_Terrain";
+  terrain.receiveShadow = true;
+  island.add(terrain);
+
+  const beach = new THREE.Mesh(
+    new THREE.TorusGeometry(11.55, 0.82, 5, 100),
+    new THREE.MeshStandardMaterial({ color: 0xb49a69, roughness: 1 })
+  );
+  beach.name = "GF1_Lion_Island_Sandy_Shore";
+  beach.rotation.x = -Math.PI / 2;
+  beach.position.set(0, -0.78, -1.5);
+  beach.scale.set(1.27, 0.88, 1);
+  island.add(beach);
+
+  const rockMaterials = [0x35434a, 0x46514c, 0x596052, 0x293b43].map(color => mat(color, 0.94));
+  for (let i = 0; i < 28; i++) {
+    const angle = i / 28 * Math.PI * 2;
+    const radius = 9.6 + Math.sin(i * 2.17) * 0.7;
+    const boulder = new THREE.Mesh(
+      new THREE.DodecahedronGeometry(0.8 + (i % 4) * 0.22, 1),
+      rockMaterials[i % rockMaterials.length]
+    );
+    boulder.position.set(Math.cos(angle) * radius * 1.23, -0.28 + (i % 3) * 0.12, -1.5 + Math.sin(angle) * radius * 0.84);
+    boulder.rotation.set(i * 0.31, i * 0.73, i * 0.19);
+    boulder.scale.set(1.35, 0.82 + (i % 3) * 0.18, 0.9);
+    boulder.castShadow = true;
+    island.add(boulder);
+  }
+
+  // A pale dirt track leads from the beach toward the central outpost.
+  const trackPoints = [
+    new THREE.Vector3(-10.8, -0.12, 2.2),
+    new THREE.Vector3(-7.4, 0.05, 1.0),
+    new THREE.Vector3(-4.1, 0.25, -0.4),
+    new THREE.Vector3(-1.0, 0.48, -2.0),
+    new THREE.Vector3(2.7, 0.32, -3.6),
+    new THREE.Vector3(6.4, 0.05, -5.8)
+  ];
+  const track = new THREE.Mesh(
+    new THREE.TubeGeometry(new THREE.CatmullRomCurve3(trackPoints), 48, 0.62, 7, false),
+    new THREE.MeshStandardMaterial({ color: 0x9b895f, roughness: 1 })
+  );
+  track.name = "GF1_Lion_Island_Dirt_Track";
+  island.add(track);
+
+  // Distant ridgeline: irregular overlapping rock masses rather than repeated cones.
+  const ridgeGroup = new THREE.Group();
+  ridgeGroup.name = "GF1_Lion_Island_Distant_Ridge";
+  for (let i = 0; i < 13; i++) {
+    const peak = new THREE.Mesh(
+      new THREE.DodecahedronGeometry(3.1 + (i % 4) * 0.72, 1),
+      rockMaterials[(i + 1) % rockMaterials.length]
+    );
+    peak.position.set(-25 + i * 4.15, -0.6 + (i % 3) * 0.48, -22 - (i % 4) * 2.4);
+    peak.scale.set(1.2, 1.35 + (i % 3) * 0.25, 0.72);
+    peak.rotation.y = i * 0.42;
+    ridgeGroup.add(peak);
+  }
+  scene.add(ridgeGroup);
+
+  // Multi-part island outpost with foundations, roof overhangs, doors and lit windows.
+  const outpost = new THREE.Group();
+  outpost.name = "GF1_Lion_Island_Outpost";
+  const wallMat = mat(0x52615c, 0.88, 0.04);
+  const roofMat = mat(0x263640, 0.62, 0.32);
+  const trimMat = mat(0x9c8356, 0.74, 0.12);
+  const windowWarm = new THREE.MeshStandardMaterial({ color: 0xffc66f, emissive: 0x8b4d12, emissiveIntensity: 0.8 });
+  const windowCool = new THREE.MeshStandardMaterial({ color: 0x69e7ff, emissive: 0x126b85, emissiveIntensity: 0.65 });
+  for (let i = 0; i < 4; i++) {
+    const w = 2.15 + (i % 2) * 0.72, h = 1.95 + (i % 3) * 0.42;
+    const x = -6.4 + i * 4.05, z = -5.8 - (i % 2) * 1.7;
+    const foundation = new THREE.Mesh(new THREE.BoxGeometry(w + 0.35, 0.24, 2.1), rockMat);
+    foundation.position.set(x, -0.45, z);
+    outpost.add(foundation);
+    const building = new THREE.Mesh(new THREE.BoxGeometry(w, h, 1.75), wallMat);
+    building.position.set(x, h / 2 - 0.34, z);
+    building.castShadow = true;
+    building.receiveShadow = true;
+    outpost.add(building);
+    const roof = new THREE.Mesh(new THREE.BoxGeometry(w + 0.55, 0.22, 2.2), roofMat);
+    roof.position.set(x, h + 0.02 - 0.34, z);
+    roof.castShadow = true;
+    outpost.add(roof);
+    const fascia = new THREE.Mesh(new THREE.BoxGeometry(w + 0.3, 0.12, 0.12), trimMat);
+    fascia.position.set(x, h - 0.1, z + 1.12);
+    outpost.add(fascia);
+    const door = new THREE.Mesh(new THREE.BoxGeometry(0.48, 1.12, 0.08), roofMat);
+    door.position.set(x + 0.54, 0.22, z + 0.91);
+    outpost.add(door);
+    for (let j = 0; j < 2; j++) {
+      const win = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.52), i % 2 ? windowCool : windowWarm);
+      win.position.set(x - 0.48 + j * 1.05, 0.62, z + 0.89);
+      outpost.add(win);
+      const sill = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.07, 0.14), trimMat);
+      sill.position.set(win.position.x, 0.34, z + 0.94);
+      outpost.add(sill);
+    }
+    const vent = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.28, 0.24), roofMat);
+    vent.position.set(x - 0.4, h + 0.22, z - 0.2);
+    outpost.add(vent);
   }
   scene.add(outpost);
 
-  // Palm silhouettes frame the battlefield.
-  const palms = new THREE.Group();
-  const trunkMat = mat(0x604a32), leafMat = mat(0x1d604d);
-  for (const x of [-13, -10.5, 11.5, 14]) {
-    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.24, 5.3, 6), trunkMat);
-    trunk.position.set(x, 1.2, -3.2 + Math.abs(x) * 0.15);
-    trunk.rotation.z = x < 0 ? -0.12 : 0.12;
-    palms.add(trunk);
-    for (let j = 0; j < 7; j++) {
-      const leaf = new THREE.Mesh(new THREE.ConeGeometry(0.34, 3.4, 5), leafMat);
-      const angle = j / 7 * Math.PI * 2;
-      leaf.position.set(x + Math.cos(angle) * 1.15, 4.1 + Math.sin(j) * 0.22, trunk.position.z + Math.sin(angle) * 1.15);
-      leaf.rotation.z = Math.cos(angle) * 0.9;
-      leaf.rotation.x = Math.sin(angle) * 0.55;
-      palms.add(leaf);
+  // Tropical trees use tapered trunks and layered broad fronds, with a few
+  // understory shrubs to break up the skyline and give the island depth.
+  const vegetation = new THREE.Group();
+  vegetation.name = "GF1_Lion_Island_Tropical_Vegetation";
+  const trunkMat = mat(0x59432f, 0.98);
+  const leafMats = [mat(0x1c5945), mat(0x28704d), mat(0x3d8050)];
+  const treeSpots = [
+    [-12.2, -4.2], [-10.5, -8.0], [-8.8, 3.8], [-7.5, -9.1],
+    [9.8, -7.8], [12.2, -3.8], [10.8, 3.1], [7.6, -9.4],
+    [-13.2, 0.8], [13.1, 0.7], [-3.2, -10.0], [4.0, -10.2]
+  ];
+  for (let i = 0; i < treeSpots.length; i++) {
+    const [x, z] = treeSpots[i];
+    const height = 3.3 + (i % 4) * 0.48;
+    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.27, height, 8), trunkMat);
+    trunk.position.set(x, height / 2 - 0.28, z);
+    trunk.rotation.z = Math.sin(i * 1.7) * 0.08;
+    trunk.castShadow = true;
+    vegetation.add(trunk);
+    const crownY = height - 0.12;
+    for (let frond = 0; frond < 9; frond++) {
+      const angle = frond / 9 * Math.PI * 2 + i * 0.37;
+      const leaf = new THREE.Mesh(new THREE.SphereGeometry(1, 8, 6), leafMats[(i + frond) % leafMats.length]);
+      leaf.position.set(x + Math.cos(angle) * 1.05, crownY - 0.12 + Math.sin(frond * 1.3) * 0.16, z + Math.sin(angle) * 0.82);
+      leaf.scale.set(0.28, 0.12, 0.72);
+      leaf.rotation.y = -angle;
+      leaf.rotation.z = Math.cos(angle) * 0.48 - 0.28;
+      vegetation.add(leaf);
     }
   }
-  scene.add(palms);
+  for (let i = 0; i < 20; i++) {
+    const angle = i * 2.399;
+    const radius = 5.4 + (i % 5) * 0.7;
+    const shrub = new THREE.Mesh(new THREE.IcosahedronGeometry(0.45 + (i % 3) * 0.12, 1), leafMats[i % leafMats.length]);
+    shrub.position.set(Math.cos(angle) * radius * 1.15, 0.12, -1.5 + Math.sin(angle) * radius * 0.82);
+    shrub.scale.set(1.25, 0.8, 1);
+    vegetation.add(shrub);
+  }
+  scene.add(vegetation);
 
   // Holographic deployment ring and rotating beacon.
   const ring = new THREE.Mesh(new THREE.TorusGeometry(6.4, 0.035, 8, 100), glowMat);
@@ -352,6 +485,7 @@ if (host && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
     const t = mapThemes[name] || mapThemes.lion_island;
     scene.fog.color.setHex(t.fog);
     oceanMat.color.setHex(t.sea);
+    terrain.material.color.setHex(0xffffff);
     islandMat.color.setHex(t.land);
     sandMat.color.setHex(t.sand);
     glowMat.color.setHex(t.glow);
