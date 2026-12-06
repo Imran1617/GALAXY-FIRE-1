@@ -56,7 +56,7 @@ test('Play as Guest opens the selected offline practice battlefield', async ({ p
   await page.locator('[data-mode="clash_squad"]').click();
   await page.locator('[data-map="shadowland"]').click();
   await page.locator('#playBtn').click();
-  await expect(page).toHaveURL(/practice\\.html\\?map=shadowland&mode=clash_squad/, { timeout: 12000 });
+  await expect(page).toHaveURL(/practice\.html\?map=shadowland&mode=clash_squad/, { timeout: 12000 });
   await expect(page.locator('#game')).toBeVisible();
   await expect(page.locator('#onlineStatus')).toContainText('GUEST PRACTICE');
   await expect(page.locator('#mapLabel')).toHaveText('SHADOWLAND');
