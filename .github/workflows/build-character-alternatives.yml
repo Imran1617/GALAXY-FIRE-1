@@ -1,4 +1,4 @@
-name: Build GALAXY FIRE 1 Character Alternatives
+name: Build GALAXY FIRE 1 Combat Character Presets
 
 on:
   push:
@@ -11,9 +11,9 @@ permissions:
   contents: read
 
 jobs:
-  build-alternatives:
+  build-combat-presets:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 35
     env:
       ARA3D_VERSION: "0.9.0"
       ARA3D_CACHE: ${{ github.workspace }}/.ara3d-cache
@@ -34,26 +34,27 @@ jobs:
           restore-keys: |
             ara3d-data-${{ runner.os }}-
 
-      - name: Generate six distinct rigged human candidates
+      - name: List available character presets
+        run: npx -y "ara3d@${ARA3D_VERSION}" presets
+
+      - name: Build all preset characters for visual screening
         run: >-
           npx -y "ara3d@${ARA3D_VERSION}" export
-          --random 101-106
-          --detail medium
-          --formats glb,zip
-          --animations idle,locomotion,shooter
-          --weapon rifle
-          --carry backpack
-          --out dist/character-alternatives
+          --all-presets
+          --detail low
+          --formats glb
+          --no-animations
+          --out dist/all-presets
 
-      - name: Record candidate inventory
+      - name: Record preset inventory
         run: |
-          find dist/character-alternatives -type f -printf '%p %s bytes\n'
-          test "$(find dist/character-alternatives -type f -name '*.glb' | wc -l)" -ge 6
+          find dist/all-presets -type f -name '*.glb' -printf '%p %s bytes\n' | sort
+          test "$(find dist/all-presets -type f -name '*.glb' | wc -l)" -ge 40
 
-      - name: Upload character alternatives for visual review
+      - name: Upload preset screening set
         uses: actions/upload-artifact@v4
         with:
-          name: galaxy-fire-character-alternatives
-          path: dist/character-alternatives/**
+          name: galaxy-fire-all-character-presets
+          path: dist/all-presets/**
           if-no-files-found: error
           retention-days: 7
