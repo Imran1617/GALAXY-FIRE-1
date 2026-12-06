@@ -18,12 +18,16 @@ const camera=new THREE.PerspectiveCamera(34,innerWidth/innerHeight,.1,100);camer
 let mixer,actions={},model,active;
 const clock=new THREE.Clock();
 window.gf1Ready=new Promise((resolve,reject)=>{
- new GLTFLoader().load('/candidate.glb',g=>{
+ Promise.all([new GLTFLoader().loadAsync('/candidate.glb'),new GLTFLoader().loadAsync('/candidate-prop.glb')]).then(([g,prop])=>{
   model=g.scene;scene.add(model);
   const b=new THREE.Box3().setFromObject(model),s=b.getSize(new THREE.Vector3()),c=b.getCenter(new THREE.Vector3());
   model.position.sub(c);model.position.y+=s.y/2;
   const scale=3.7/Math.max(s.y,.001);model.scale.setScalar(scale);
   model.updateMatrixWorld(true);
+  const weaponSocket=model.getObjectByName('WeaponR');
+  if(!weaponSocket)throw new Error('WeaponR socket missing');
+  weaponSocket.add(prop.scene);
+  prop.scene.updateMatrixWorld(true);
   const fitted=new THREE.Box3().setFromObject(model),fitSize=fitted.getSize(new THREE.Vector3()),fitCenter=fitted.getCenter(new THREE.Vector3());
   const fov=THREE.MathUtils.degToRad(camera.fov);
   const distance=Math.max(fitSize.y/(2*Math.tan(fov/2)),fitSize.x/(2*Math.tan(fov/2))*camera.aspect,fitSize.z)*1.45;
@@ -34,10 +38,10 @@ window.gf1Ready=new Promise((resolve,reject)=>{
   active=actions[g.animations.find(x=>/idle/i.test(x.name))?.name]||Object.values(actions)[0];active?.play();
   const meshes=[];model.traverse(o=>{if(o.isMesh)meshes.push(o)});
   const skinned=meshes.filter(o=>o.isSkinnedMesh).length;
-  window.gf1Report={three:THREE.REVISION,clipNames:g.animations.map(x=>x.name),meshCount:meshes.length,skinnedMeshCount:skinned,materialCount:new Set(meshes.flatMap(m=>Array.isArray(m.material)?m.material:[m.material])).size,textureCount:new Set(meshes.flatMap(m=>(Array.isArray(m.material)?m.material:[m.material]).flatMap(mat=>Object.values(mat).filter(v=>v&&v.isTexture)))).size,bounds:{x:s.x,y:s.y,z:s.z}};
+  window.gf1Report={three:THREE.REVISION,clipNames:g.animations.map(x=>x.name),meshCount:meshes.length,skinnedMeshCount:skinned,materialCount:new Set(meshes.flatMap(m=>Array.isArray(m.material)?m.material:[m.material])).size,textureCount:new Set(meshes.flatMap(m=>(Array.isArray(m.material)?m.material:[m.material]).flatMap(mat=>Object.values(mat).filter(v=>v&&v.isTexture)))).size,weaponPropMeshCount:(()=>{let n=0;prop.scene.traverse(o=>{if(o.isMesh)n++});return n})(),weaponSocketFound:!!weaponSocket,bounds:{x:s.x,y:s.y,z:s.z}};
   status.textContent='GLTFLoader PASS\n'+JSON.stringify(window.gf1Report,null,2);
   resolve(window.gf1Report);
- },undefined,reject);
+ }).catch(reject);
 });
 window.gf1Play=(pattern)=>{const name=Object.keys(actions).find(n=>pattern.test(n));if(!name)throw new Error('Animation missing: '+pattern);const next=actions[name];next.reset().fadeIn(.12).play();active?.fadeOut(.12);active=next;return name};
 function frame(){requestAnimationFrame(frame);const dt=Math.min(clock.getDelta(),.05);mixer?.update(dt);renderer.render(scene,camera)}frame();
