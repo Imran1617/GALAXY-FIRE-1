@@ -86,7 +86,13 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add assets/gf1_open_face_soldier.glb assets/gf1_open_face_soldier_rifle.glb assets/GF1_Open_Face_Soldier_LICENSE.txt assets/GF1_Open_Face_Soldier_SOURCE_README.txt
-          git commit -m "Add optimized verified open-face soldier candidate"
+          if ! git diff --cached --quiet; then
+            git commit -m "Add optimized verified open-face soldier candidate"
+          else
+            echo "Verified candidate assets already exist on the branch."
+          fi
+          git fetch origin experiment/rifle-axis-fit
+          git rebase origin/experiment/rifle-axis-fit
           git push origin HEAD:experiment/rifle-axis-fit
       - name: Upload actual Three.js render proof
         uses: actions/upload-artifact@v4
