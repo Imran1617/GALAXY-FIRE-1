@@ -1,0 +1,61 @@
+name: GF1 isolated rifle axis visual experiment
+
+on:
+  push:
+    branches: [experiment/rifle-axis-fit]
+    paths:
+      - "tests/three-gltf-candidate.html"
+      - "tests/three-gltf-candidate.spec.cjs"
+      - ".github/workflows/rifle-axis-experiment.yml"
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  render-axis-matrix:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Retrieve the already-generated soldier artifact (no regeneration)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          curl -fsSL -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+            https://api.github.com/repos/Imran1617/GALAXY-FIRE-1/actions/artifacts/15985937679/zip \
+            -o /tmp/soldier-artifact.zip
+          mkdir -p /tmp/soldier-artifact
+          unzip -q /tmp/soldier-artifact.zip -d /tmp/soldier-artifact
+          INNER="$(find /tmp/soldier-artifact -type f -name '*40anims.zip' -print -quit)"
+          test -n "$INNER"
+          mkdir -p /tmp/soldier-inner
+          unzip -q "$INNER" -d /tmp/soldier-inner
+          MODEL="$(find /tmp/soldier-inner -type f -name 'GF1_Open_Face_Soldier.glb' -print -quit)"
+          RIFLE="$(find /tmp/soldier-inner -type f -name 'GF1_Open_Face_Soldier_rifle.glb' -print -quit)"
+          test -n "$MODEL" && test -n "$RIFLE"
+          cp "$MODEL" candidate.glb
+          cp "$RIFLE" candidate-prop.glb
+      - name: Install the exact Three.js and Playwright test dependencies
+        run: |
+          npm install --no-save @playwright/test three@0.161.0
+          npx playwright install --with-deps chromium
+      - name: Run all four animation states against five rifle rotations
+        run: |
+          python3 -m http.server 4173 --bind 127.0.0.1 >/tmp/gf1-http.log 2>&1 &
+          SERVER_PID=$!
+          trap "kill $SERVER_PID || true" EXIT
+          sleep 2
+          mkdir -p artifacts
+          npx playwright test tests/three-gltf-candidate.spec.cjs --reporter=line
+      - name: Upload the isolated visual comparison
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gf1-rifle-axis-fit-matrix
+          path: artifacts/**
+          if-no-files-found: warn
+          retention-days: 7
