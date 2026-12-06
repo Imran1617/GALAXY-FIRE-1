@@ -1,5 +1,24 @@
 const { test, expect } = require('@playwright/test');
 
+test('opening lobby loads the real 3D island and operative, then saves its screenshot', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.addInitScript(() => {
+    window.__gf1OperativeLoaded = null;
+    window.addEventListener('gf1-operative-glb-loaded', event => {
+      window.__gf1OperativeLoaded = event.detail;
+    });
+  });
+  await page.goto('http://127.0.0.1:4173/index.html', { waitUntil: 'domcontentloaded' });
+  await expect(page).toHaveTitle(/GALAXY FIRE 1/);
+  await expect(page.locator('#playBtn')).toBeVisible();
+  await page.waitForFunction(() => document.querySelector('.hero')?.classList.contains('world-ready'), null, { timeout: 20000 });
+  await page.waitForFunction(() => window.__gf1OperativeLoaded !== null, null, { timeout: 20000 });
+  const operative = await page.evaluate(() => window.__gf1OperativeLoaded);
+  expect(operative.skeleton).toBeGreaterThan(0);
+  await expect(page.locator('.world-canvas')).toBeVisible();
+  await page.screenshot({ path: 'artifacts/galaxy-fire-1-opening-lobby.png', fullPage: true });
+});
+
 test('lobby renders and game mode/map selections respond', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('http://127.0.0.1:4173/index.html', { waitUntil: 'domcontentloaded' });
@@ -37,7 +56,7 @@ test('Play as Guest opens the selected offline practice battlefield', async ({ p
   await page.locator('[data-mode="clash_squad"]').click();
   await page.locator('[data-map="shadowland"]').click();
   await page.locator('#playBtn').click();
-  await expect(page).toHaveURL(/practice\.html\?map=shadowland&mode=clash_squad/, { timeout: 12000 });
+  await expect(page).toHaveURL(/practice\\.html\\?map=shadowland&mode=clash_squad/, { timeout: 12000 });
   await expect(page.locator('#game')).toBeVisible();
   await expect(page.locator('#onlineStatus')).toContainText('GUEST PRACTICE');
   await expect(page.locator('#mapLabel')).toHaveText('SHADOWLAND');
