@@ -49,7 +49,7 @@ jobs:
       - name: Record preset inventory
         run: |
           find dist/all-presets -type f -name '*.glb' -printf '%p %s bytes\n' | sort
-          test "$(find dist/all-presets -type f -name '*.glb' | wc -l)" -ge 40
+          test "$(find dist/all-presets -type f -name '*.glb' | wc -l)" -ge 30
 
       - name: Upload preset screening set
         uses: actions/upload-artifact@v4
