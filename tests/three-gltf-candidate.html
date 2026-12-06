@@ -39,6 +39,23 @@ window.gf1Ready=new Promise((resolve,reject)=>{
   mixer=new THREE.AnimationMixer(model);
   for(const clip of g.animations)actions[clip.name]=mixer.clipAction(clip);
   active=actions['Rifle idle (low ready)']||actions['Rifle aim idle']||Object.values(actions)[0];active?.play();
+  const boneOfTrack=name=>{const m=name.match(/bones\\[([^\\]]+)\\]/);return m?m[1]:name.replace(/^\\./,'').split(/[.[]/)[0];};
+  const upperBones=/^(Spine|Spine1|Spine2|Neck|Head|HeadTop_End|Jaw|LeftEye|RightEye|LeftShoulder|LeftArm|LeftForeArm|LeftHand.*|RightShoulder|RightArm|RightForeArm|RightHand.*|WeaponR)$/;
+  const lowerBones=/^(Hips|LeftUpLeg|LeftLeg|LeftFoot|LeftToeBase|LeftToe_End|RightUpLeg|RightLeg|RightFoot|RightToeBase|RightToe_End)$/;
+  window.gf1PlayBlended=(lowerName,upperName)=>{
+   mixer.stopAllAction();
+   const lowerSource=g.animations.find(c=>c.name===lowerName),upperSource=g.animations.find(c=>c.name===upperName);
+   if(!lowerSource||!upperSource)throw new Error('Blend source animation missing');
+   const lowerTracks=lowerSource.tracks.filter(t=>lowerBones.test(boneOfTrack(t.name))).map(t=>t.clone());
+   const upperTracks=upperSource.tracks.filter(t=>upperBones.test(boneOfTrack(t.name))).map(t=>t.clone());
+   if(!lowerTracks.length||!upperTracks.length)throw new Error('Blend track filter empty: lower='+lowerTracks.length+', upper='+upperTracks.length);
+   const lowerClip=new THREE.AnimationClip('GF1 lower '+lowerName,lowerSource.duration,lowerTracks);
+   const upperClip=new THREE.AnimationClip('GF1 upper '+upperName,upperSource.duration,upperTracks);
+   const lowerAction=mixer.clipAction(lowerClip),upperAction=mixer.clipAction(upperClip);
+   lowerAction.reset().play();upperAction.reset().play();
+   window.gf1LastBlend={lowerName,upperName,lowerTrackCount:lowerTracks.length,upperTrackCount:upperTracks.length,lowerTrackNames:lowerTracks.map(t=>t.name),upperTrackNames:upperTracks.map(t=>t.name)};
+   return window.gf1LastBlend;
+  };
   const meshes=[];model.traverse(o=>{if(o.isMesh)meshes.push(o)});
   const skinned=meshes.filter(o=>o.isSkinnedMesh).length;
   window.gf1Report={three:THREE.REVISION,clipNames:g.animations.map(x=>x.name),meshCount:meshes.length,skinnedMeshCount:skinned,materialCount:new Set(meshes.flatMap(m=>Array.isArray(m.material)?m.material:[m.material])).size,textureCount:new Set(meshes.flatMap(m=>(Array.isArray(m.material)?m.material:[m.material]).flatMap(mat=>Object.values(mat).filter(v=>v&&v.isTexture)))).size,weaponPropMeshCount:(()=>{let n=0;prop.scene.traverse(o=>{if(o.isMesh)n++});return n})(),weaponSocketFound:!!weaponSocket,weaponSocketParent:weaponSocket.parent?.name||null,trackNames:Object.fromEntries(['Rifle aim idle','Rifle sprint','Rifle walk (aiming)'].map(n=>[n,g.animations.find(c=>c.name===n)?.tracks.map(t=>t.name)||[]])),bones:(()=>{const a=[];model.traverse(o=>{if(o.isBone)a.push({name:o.name,parent:o.parent?.name||null})});return a})(),bounds:{x:s.x,y:s.y,z:s.z}};
