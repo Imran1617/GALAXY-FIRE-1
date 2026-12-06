@@ -41,7 +41,7 @@ window.gf1Ready=new Promise((resolve,reject)=>{
   active=actions['Rifle idle (low ready)']||actions['Rifle aim idle']||Object.values(actions)[0];active?.play();
   const meshes=[];model.traverse(o=>{if(o.isMesh)meshes.push(o)});
   const skinned=meshes.filter(o=>o.isSkinnedMesh).length;
-  window.gf1Report={three:THREE.REVISION,clipNames:g.animations.map(x=>x.name),meshCount:meshes.length,skinnedMeshCount:skinned,materialCount:new Set(meshes.flatMap(m=>Array.isArray(m.material)?m.material:[m.material])).size,textureCount:new Set(meshes.flatMap(m=>(Array.isArray(m.material)?m.material:[m.material]).flatMap(mat=>Object.values(mat).filter(v=>v&&v.isTexture)))).size,weaponPropMeshCount:(()=>{let n=0;prop.scene.traverse(o=>{if(o.isMesh)n++});return n})(),weaponSocketFound:!!weaponSocket,bounds:{x:s.x,y:s.y,z:s.z}};
+  window.gf1Report={three:THREE.REVISION,clipNames:g.animations.map(x=>x.name),meshCount:meshes.length,skinnedMeshCount:skinned,materialCount:new Set(meshes.flatMap(m=>Array.isArray(m.material)?m.material:[m.material])).size,textureCount:new Set(meshes.flatMap(m=>(Array.isArray(m.material)?m.material:[m.material]).flatMap(mat=>Object.values(mat).filter(v=>v&&v.isTexture)))).size,weaponPropMeshCount:(()=>{let n=0;prop.scene.traverse(o=>{if(o.isMesh)n++});return n})(),weaponSocketFound:!!weaponSocket,weaponSocketParent:weaponSocket.parent?.name||null,bones:(()=>{const a=[];model.traverse(o=>{if(o.isBone)a.push({name:o.name,parent:o.parent?.name||null})});return a})(),bounds:{x:s.x,y:s.y,z:s.z}};
   status.textContent='GLTFLoader PASS\n'+JSON.stringify(window.gf1Report,null,2);
   resolve(window.gf1Report);
  }).catch(reject);
