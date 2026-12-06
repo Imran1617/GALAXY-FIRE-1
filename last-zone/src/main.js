@@ -1,6 +1,5 @@
 import { createGame } from './core/engine.js';
 import { installNativeAppHandlers } from './platform/nativeApp.js';
-import './styles/main.css';
 
 /**
  * LAST ZONE entry point.
