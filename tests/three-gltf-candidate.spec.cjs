@@ -16,6 +16,8 @@ test('render rifle-axis fit matrix across all combat animations',async({page})=>
   ['zero','x',0],
   ['x_plus_90','x',Math.PI/2],
   ['x_minus_90','x',-Math.PI/2],
+  ['y_plus_90','y',Math.PI/2],
+  ['y_minus_90','y',-Math.PI/2],
   ['z_plus_90','z',Math.PI/2],
   ['z_minus_90','z',-Math.PI/2]
  ];
