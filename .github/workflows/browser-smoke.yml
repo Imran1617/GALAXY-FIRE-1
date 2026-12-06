@@ -60,10 +60,19 @@ jobs:
         run: |
           mkdir -p assets artifacts
           npx gltf-transform optimize "$MODEL" /tmp/gf1-open-face-optimized.glb \
-            --compress quantize --texture-compress webp --texture-size 1024
-          echo "Optimized model size: $(stat -c%s /tmp/gf1-open-face-optimized.glb) bytes"
+            --compress meshopt --texture-compress auto --texture-size 2048
+          ORIGINAL_SIZE="$(stat -c%s "$MODEL")"
+          OPTIMIZED_SIZE="$(stat -c%s /tmp/gf1-open-face-optimized.glb)"
+          echo "Original model size: $ORIGINAL_SIZE bytes"
+          echo "Meshopt optimized model size: $OPTIMIZED_SIZE bytes"
           test -s /tmp/gf1-open-face-optimized.glb
-          cp /tmp/gf1-open-face-optimized.glb candidate.glb
+          if [ "$OPTIMIZED_SIZE" -lt "$ORIGINAL_SIZE" ]; then
+            cp /tmp/gf1-open-face-optimized.glb candidate.glb
+            echo "Using Meshopt-optimized candidate."
+          else
+            cp "$MODEL" candidate.glb
+            echo "Optimizer output was larger; retaining the original candidate."
+          fi
           cp "$RIFLE" candidate-prop.glb
           cp "$LICENSE" assets/GF1_Open_Face_Soldier_LICENSE.txt
           cp "$README" assets/GF1_Open_Face_Soldier_SOURCE_README.txt
