@@ -2,22 +2,27 @@ const { test, expect } = require('@playwright/test');
 
 test('GALAXY FIRE 1 branded game engine boots', async ({ page }) => {
   test.setTimeout(90000);
+  const url = 'http://127.0.0.1:4173/last-zone/index.html';
+
+  // Verify boot branding from the served HTML before JavaScript removes the
+  // loading overlay; DOM assertions can race the first rendered frame.
+  const response = await page.request.get(url);
+  expect(response.ok()).toBeTruthy();
+  const html = await response.text();
+  expect(html).toContain('<h1 class="boot__title">GALAXY');
+  expect(html).toContain('DEVELOPED BY SHAHZAIB MALIK');
+
   await page.setViewportSize({ width: 412, height: 915 });
-  await page.goto('http://127.0.0.1:4173/last-zone/index.html', { waitUntil: 'domcontentloaded' });
+  await page.goto(url, { waitUntil: 'domcontentloaded' });
   await expect(page).toHaveTitle(/GALAXY FIRE 1/);
   await expect(page.locator('#game-canvas')).toBeVisible();
   await expect(page.locator('link[rel="stylesheet"][href="./src/styles/main.css"]')).toHaveCount(1);
-
-  // The loading screen is removed after the engine's first frame, so verify
-  // its branding while the boot overlay is still present.
-  await expect(page.locator('.boot__brand h1')).toContainText('GALAXY');
-  await expect(page.locator('.boot__credit')).toHaveText('DEVELOPED BY SHAHZAIB MALIK');
 
   await page.waitForFunction(() => Boolean(window.LAST_ZONE?.game), null, { timeout: 45000 });
   await expect(page.getByRole('button', { name: 'Enter Island' })).toBeVisible();
   await page.getByRole('button', { name: 'Enter Island' }).click();
   await expect(page.locator('.overlay')).toHaveClass(/overlay--hidden/);
-  await page.waitForTimeout(1200); // allow the first live world frames to render
+  await page.waitForTimeout(1200);
 
   const state = await page.evaluate(() => {
     const game = window.LAST_ZONE.game;
