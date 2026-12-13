@@ -1,4 +1,4 @@
-const CACHE_NAME = "galaxy-fire-shell-v2";
+const CACHE_NAME = "galaxy-fire-shell-v3";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -7,7 +7,7 @@ const APP_SHELL = [
   "./world-scene.js",
   "./practice.js",
   "./manifest.webmanifest",
-  "./icons/gf1.svg",
+  "./assets/galaxy-fire-1-logo.webp",
   "./assets/galaxy_fire_operative_rigged_001.glb"
 ];
 
