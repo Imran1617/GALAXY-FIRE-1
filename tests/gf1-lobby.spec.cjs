@@ -95,7 +95,7 @@ test('Lion Island, Sunfall and Shadowland load their CC0 3D map assets', async (
     shadowland: ['asphalt_03', 'concrete_floor_worn_02']
   };
   for (const map of Object.keys(expected)) {
-    await page.goto(`http://127.0.0.1:4173/practice.html?map=${map}&mode=battle_royale`, { waitUntil: 'domcontentloaded' });
+    await page.goto(`http://127.0.0.1:4173/practice.html?map=${map}&mode=clash_squad`, { waitUntil: 'domcontentloaded' });
     await expect.poll(async () => page.evaluate(() => window.gf1MapAssetStatus?.ready || false), { timeout: 25000 }).toBe(true);
     await expect.poll(async () => page.evaluate(() => window.gf1LandingComplete || false), { timeout: 24000 }).toBe(true);
     const status = await page.evaluate(() => window.gf1MapAssetStatus);
