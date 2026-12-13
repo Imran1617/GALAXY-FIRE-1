@@ -45,6 +45,11 @@ test('Play as Guest opens the selected offline practice battlefield', async ({ p
   await expect(page.locator('#joy')).toBeVisible();
   await expect(page.locator('#fire')).toBeVisible();
   await expect(page.locator('#message')).toContainText('LANDING COMPLETE', { timeout: 18000 });
+  await expect.poll(async () => page.evaluate(() => window.gf1GameOperativeStatus?.player?.loaded || false), { timeout: 15000 }).toBe(true);
+  const operativeStatus = await page.evaluate(() => window.gf1GameOperativeStatus);
+  expect(operativeStatus.player.skeletonBones).toBeGreaterThanOrEqual(18);
+  expect(operativeStatus.player.animations).toEqual(expect.arrayContaining(['GF1_Idle_Breathing', 'GF1_Run', 'GF1_Aim']));
+  await expect.poll(async () => page.evaluate(() => Object.keys(window.gf1GameOperativeStatus || {}).filter(key => key.startsWith('practice_enemy_')).length), { timeout: 15000 }).toBe(4);
   await page.waitForTimeout(700);
   await page.screenshot({ path: 'artifacts/galaxy-fire-1-guest-practice.png', fullPage: true });
   await expect.poll(async () => Number(await page.locator('#health').textContent()), { timeout: 35000, intervals: [500, 1000, 1500] }).toBeLessThan(100);
