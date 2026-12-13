@@ -21,7 +21,7 @@ export class HudSystem {
       this.crosshair,
       this.location,
       createElement('div', { className: 'hud__brand' }, [
-        createElement('div', { className: 'hud__logo', html: 'LAST<span>ZONE</span>' }),
+        createElement('div', { className: 'hud__logo', html: 'GALAXY <span>FIRE 1</span>' }),
       ]),
       createElement('div', { className: 'hud__hint' }, [this.hintBody]),
     ]);
