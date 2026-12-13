@@ -47,7 +47,6 @@ jobs:
           </body>
           </html>
           HTML
-          printf '/* /last-zone/index.html 200\n' > dist/site/_redirects
           (cd dist/site && zip -qr ../GALAXY-FIRE-1-CLOUDFLARE.zip .)
           unzip -t dist/GALAXY-FIRE-1-CLOUDFLARE.zip
           unzip -Z1 dist/GALAXY-FIRE-1-CLOUDFLARE.zip | sort
