@@ -120,7 +120,7 @@ export class MenuSystem {
 
     return createElement('div', { className: 'overlay' }, [
       createElement('div', { className: 'panel' }, [
-        createElement('h1', { className: 'panel__title', html: 'LAST<span>ZONE</span>' }),
+        createElement('h1', { className: 'panel__title', html: 'GALAXY <span>FIRE 1</span>' }),
         this.subtitle,
         createElement('div', { className: 'panel__actions' }, [this.startButton]),
         controls,
@@ -136,7 +136,7 @@ export class MenuSystem {
     this.isOpen = true;
     this.overlay.classList.remove('overlay--hidden');
     this.startButton.textContent = this.hasStarted ? 'Resume' : 'Enter Island';
-    this.subtitle.textContent = reason === 'boot' ? 'Single-player battle royale' : 'Paused';
+    this.subtitle.textContent = reason === 'boot' ? 'GALAXY FIRE 1 · BATTLE ROYALE' : 'GALAXY FIRE 1 · PAUSED';
 
     this.input.setEnabled(false);
     this.touch?.setVisible(false);
