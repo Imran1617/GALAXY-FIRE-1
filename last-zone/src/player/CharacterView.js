@@ -1,380 +1,242 @@
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clamp, damp, dampAngle } from '../utils/math.js';
 
+const OPERATIVE_MODEL_URL = new URL(
+  '../../../assets/galaxy_fire_operative_rigged_001.glb',
+  import.meta.url,
+).href;
+
+const REQUIRED_BONES = [
+  'GF1_Root',
+  'GF1_Pelvis',
+  'GF1_Spine',
+  'GF1_Chest',
+  'GF1_Neck',
+  'GF1_Head',
+  'GF1_Shoulder_L',
+  'GF1_Elbow_L',
+  'GF1_Wrist_L',
+  'GF1_Shoulder_R',
+  'GF1_Elbow_R',
+  'GF1_Wrist_R',
+  'GF1_Hip_L',
+  'GF1_Knee_L',
+  'GF1_Ankle_L',
+  'GF1_Hip_R',
+  'GF1_Knee_R',
+  'GF1_Ankle_R',
+];
+
 /**
- * Original low-poly field-operative avatar, built from a compact articulated
- * rig so it needs no remote asset and stays cheap on mobile GPUs. The view only
- * reads the simulation pawn; its legs, arms, breathing, landing and rifle pose
- * are driven from the live movement/combat state.
+ * Loads the existing rigged GALAXY FIRE 1 operative asset.
+ *
+ * The simulation pawn remains PlayerSystem/PlayerController-owned. This class
+ * only presents that pawn, using the embedded GLB skeleton and animation clips.
  */
 export class CharacterView {
-  constructor({ name = 'avatar', colors = null } = {}) {
+  constructor({ name = 'avatar' } = {}) {
     this.name = 'characterView';
     this.modelName = name;
-    this.colors = { ...DEFAULT_COLORS, ...(colors ?? {}) };
     this.root = new THREE.Group();
     this.root.name = `${name}-root`;
-    this.walkPhase = 0;
-    this.walkWeight = 0;
-    this.airWeight = 0;
     this.materials = [];
+    this.bones = new Map();
+    this.animationNames = [];
+    this.loadedModel = false;
     this.downed = false;
-    this._leftIkShoulder = new THREE.Quaternion();
-    this._leftIkElbow = new THREE.Quaternion();
-    this._leftIkHand = new THREE.Quaternion();
-    this._rightCombined = new THREE.Quaternion();
-    this._tmpWorld = new THREE.Vector3();
-    this._tmpLocal = new THREE.Vector3();
+    this._currentActionName = null;
+    this._unsubscribe = [];
+    this._tmpBox = new THREE.Box3();
+    this._tmpSize = new THREE.Vector3();
+    this._tmpCenter = new THREE.Vector3();
   }
 
-  init(game) {
+  async init(game) {
     this.game = game;
     const renderer = game.services.require('renderer');
-    this._buildBody();
-    renderer.actorsGroup.add(this.root);
-
     this.player = game.services.get('player');
     this.camera = game.services.get('camera3p');
     this.combat = game.services.get('combat');
-    this.view = this._createViewState();
-    this._syncFromPlayer(true);
 
-    this.player?.controller?.events.on('jump', () => this._onJump());
-    this.player?.controller?.events.on('land', (payload) => this._onLand(payload));
-    this._unsubscribe = [
-      game.bus.on('combat:player:eliminated', () => { this.downed = true; }),
-    ];
-  }
+    const loader = new GLTFLoader();
+    let gltf;
+    try {
+      gltf = await loader.loadAsync(OPERATIVE_MODEL_URL);
+    } catch (error) {
+      throw new Error(`GALAXY FIRE 1 operative GLB failed to load: ${error?.message ?? error}`);
+    }
 
-  _buildBody() {
-    const c = this.colors;
-    const material = (color, roughness = 0.78, metalness = 0.04, emissive = null) => {
-      const options = { color, roughness, metalness };
-      if (emissive) {
-        options.emissive = new THREE.Color(emissive);
-        options.emissiveIntensity = 0.22;
-      }
-      const result = new THREE.MeshStandardMaterial(options);
-      this.materials.push(result);
-      return result;
-    };
-
-    this.materialsByName = {
-      jacket: material(c.jacket, 0.83, 0.04),
-      armor: material(c.armor, 0.62, 0.16),
-      pants: material(c.pants, 0.92, 0.01),
-      boots: material(c.boots, 0.76, 0.08),
-      skin: material(c.skin, 0.86, 0),
-      helmet: material(c.helmet, 0.6, 0.22),
-      pack: material(c.pack, 0.85, 0.06),
-      strap: material(c.strap, 0.9, 0.01),
-      glove: material(c.glove, 0.8, 0.02),
-      metal: material(c.metal, 0.42, 0.55),
-      visor: material(c.visor, 0.32, 0.3, '#153d40'),
-      accent: material(c.accent, 0.38, 0.28, '#123b36'),
-    };
+    if (!gltf.scene || !gltf.animations?.length) {
+      throw new Error('GALAXY FIRE 1 operative GLB is missing its scene or animation clips');
+    }
 
     this.model = new THREE.Group();
-    this.model.name = `${this.modelName}-model`;
+    this.model.name = `${this.modelName}-rigged-model`;
+    this.model.add(gltf.scene);
     this.root.add(this.model);
+    this.gltfScene = gltf.scene;
 
-    this.hips = new THREE.Group();
-    this.hips.position.y = HIP_HEIGHT;
-    this.model.add(this.hips);
+    // Normalize the authored GLB to the existing 1.8 m gameplay body height.
+    this._tmpBox.setFromObject(gltf.scene);
+    this._tmpBox.getSize(this._tmpSize);
+    this._tmpBox.getCenter(this._tmpCenter);
+    if (!Number.isFinite(this._tmpSize.y) || this._tmpSize.y < 0.2) {
+      throw new Error('GALAXY FIRE 1 operative GLB has invalid model bounds');
+    }
+    const scale = 1.8 / this._tmpSize.y;
+    gltf.scene.scale.setScalar(scale);
+    gltf.scene.position.set(
+      -this._tmpCenter.x * scale,
+      -this._tmpBox.min.y * scale,
+      -this._tmpCenter.z * scale,
+    );
 
-    const materials = this.materialsByName;
-    this.torso = new THREE.Group();
-    this.hips.add(this.torso);
+    gltf.scene.traverse((object) => {
+      if (object.isBone && object.name) this.bones.set(object.name, object);
+      if (!object.isMesh) return;
+      object.castShadow = true;
+      object.receiveShadow = true;
+      object.frustumCulled = true;
+      // The GLB has a display carbine; gameplay weapons are owned by WeaponView.
+      // Hide only the embedded display meshes to avoid drawing two rifles.
+      if (/^(Carbine_|Handguard$|Barrel$|Stock$|Magazine$|Optic$)/.test(object.name)) {
+        object.visible = false;
+      }
+      const list = Array.isArray(object.material) ? object.material : [object.material];
+      for (const material of list) {
+        if (material && !this.materials.includes(material)) this.materials.push(material);
+      }
+    });
 
-    const torsoShell = part(new THREE.CapsuleGeometry(0.205, 0.18, 3, 10), materials.jacket);
-    torsoShell.scale.set(1.08, 1.02, 0.72);
-    torsoShell.position.y = 0.29;
-    this.torso.add(torsoShell);
-
-    addBox(this.torso, [0.38, 0.29, 0.105], [0, 0.36, -0.155], materials.armor, 'chest-plate');
-    addBox(this.torso, [0.32, 0.07, 0.105], [0, 0.14, -0.16], materials.strap, 'lower-chest-rig');
-    addBox(this.torso, [0.075, 0.42, 0.055], [-0.135, 0.35, -0.2], materials.strap, 'left-harness');
-    addBox(this.torso, [0.075, 0.42, 0.055], [0.135, 0.35, -0.2], materials.strap, 'right-harness');
-    addBox(this.torso, [0.45, 0.09, 0.3], [0, 0.005, 0], materials.metal, 'belt-frame');
-    addBox(this.torso, [0.12, 0.11, 0.09], [0, 0.012, -0.17], materials.accent, 'buckle');
-    for (const side of [-1, 1]) {
-      addBox(this.torso, [0.12, 0.15, 0.12], [side * 0.17, 0.11, -0.12], materials.pack, 'utility-pouch');
-      const pad = part(new THREE.SphereGeometry(0.14, 10, 8), materials.armor);
-      pad.scale.set(1.1, 0.68, 1.08);
-      pad.position.set(side * 0.3, 0.49, 0);
-      this.hips.add(pad);
-      addBox(this.torso, [0.1, 0.18, 0.1], [side * 0.1, -0.12, -0.13], materials.strap, 'radio-magazine');
+    const missingBones = REQUIRED_BONES.filter((name) => !this.bones.has(name));
+    if (missingBones.length) {
+      throw new Error(`GALAXY FIRE 1 operative rig is incomplete: ${missingBones.join(', ')}`);
     }
 
-    // Compact rear rucksack with visible webbing and a rolled field blanket.
-    addBox(this.torso, [0.34, 0.42, 0.18], [0, 0.31, 0.205], materials.pack, 'field-pack');
-    addBox(this.torso, [0.36, 0.09, 0.21], [0, 0.12, 0.22], materials.strap, 'pack-lash');
-    const blanket = part(new THREE.CylinderGeometry(0.075, 0.075, 0.31, 8), materials.strap);
-    blanket.rotation.z = Math.PI / 2;
-    blanket.position.set(0, 0.58, 0.28);
-    this.torso.add(blanket);
-    mergeStaticMeshes(this.torso);
-
-    const neckBase = part(new THREE.CylinderGeometry(0.075, 0.09, 0.14, 10), materials.skin);
-    neckBase.position.set(0, 0.62, 0);
-    this.hips.add(neckBase);
-    this.neck = new THREE.Group();
-    this.neck.position.set(0, 0.72, 0);
-    this.hips.add(this.neck);
-    const face = part(new THREE.SphereGeometry(0.155, 12, 10), materials.skin);
-    face.scale.set(0.88, 1.06, 0.94);
-    face.position.y = 0.08;
-    this.neck.add(face);
-    const helmet = part(new THREE.SphereGeometry(0.185, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.63), materials.helmet);
-    helmet.position.y = 0.12;
-    this.neck.add(helmet);
-    addBox(this.neck, [0.28, 0.055, 0.065], [0, 0.09, -0.139], materials.visor, 'visor');
-    addBox(this.neck, [0.3, 0.035, 0.045], [0, 0.02, -0.148], materials.metal, 'visor-rim');
-    for (const side of [-1, 1]) {
-      const ear = part(new THREE.CylinderGeometry(0.045, 0.045, 0.06, 8), materials.metal);
-      ear.rotation.z = Math.PI / 2;
-      ear.position.set(side * 0.17, 0.07, 0.015);
-      this.neck.add(ear);
-    }
-    const helmetBand = part(new THREE.TorusGeometry(0.174, 0.014, 5, 12, Math.PI), materials.accent);
-    helmetBand.rotation.set(Math.PI / 2, 0, Math.PI);
-    helmetBand.position.set(0, 0.105, 0);
-    this.neck.add(helmetBand);
-    mergeStaticMeshes(this.neck);
-
+    // Keep the existing combat/weapon interface: WeaponView mounts to the
+    // actual animated right wrist bone rather than a procedural hand group.
+    this.hips = this.bones.get('GF1_Pelvis');
     this.arms = {
-      left: this._buildArm(-1),
-      right: this._buildArm(1),
+      left: {
+        joint: this.bones.get('GF1_Shoulder_L'),
+        elbow: this.bones.get('GF1_Elbow_L'),
+        hand: this.bones.get('GF1_Wrist_L'),
+      },
+      right: {
+        joint: this.bones.get('GF1_Shoulder_R'),
+        elbow: this.bones.get('GF1_Elbow_R'),
+        hand: this.bones.get('GF1_Wrist_R'),
+      },
     };
     this.legs = {
-      left: this._buildLeg(-1),
-      right: this._buildLeg(1),
+      left: {
+        joint: this.bones.get('GF1_Hip_L'),
+        knee: this.bones.get('GF1_Knee_L'),
+      },
+      right: {
+        joint: this.bones.get('GF1_Hip_R'),
+        knee: this.bones.get('GF1_Knee_R'),
+      },
     };
-    // Combine static details that share a rig joint/material into a few
-    // lightweight draws while leaving animated joints independently posed.
-    mergeStaticMeshes(this.hips);
 
-    this.root.traverse((child) => {
-      if (!child.isMesh) return;
-      child.castShadow = true;
-      child.receiveShadow = true;
-      child.frustumCulled = true;
-    });
-  }
+    this.mixer = new THREE.AnimationMixer(gltf.scene);
+    this.actions = new Map();
+    this.animationNames = gltf.animations.map((clip) => clip.name);
+    for (const clip of gltf.animations) {
+      const action = this.mixer.clipAction(clip);
+      action.setLoop(THREE.LoopRepeat, Infinity);
+      this.actions.set(clip.name, action);
+    }
 
-  _buildArm(side) {
-    const materials = this.materialsByName;
-    const shoulder = new THREE.Group();
-    shoulder.position.set(side < 0 ? -0.22 : 0.29, 0.48, side < 0 ? -0.22 : 0);
-    this.hips.add(shoulder);
+    this.idleAction = this._findAction('GF1_Idle_Breathing', /idle/i);
+    this.runAction = this._findAction('GF1_Run', /run|walk/i);
+    this.aimAction = this._findAction('GF1_Aim', /aim/i);
+    if (!this.idleAction || !this.runAction || !this.aimAction) {
+      throw new Error('GALAXY FIRE 1 operative GLB must include Idle, Run and Aim animations');
+    }
 
-    const upper = part(new THREE.CapsuleGeometry(0.074, 0.22, 2, 8), materials.jacket);
-    upper.position.y = -0.135;
-    shoulder.add(upper);
-    const upperBand = part(new THREE.CylinderGeometry(0.078, 0.078, 0.055, 8), materials.strap);
-    upperBand.position.y = -0.07;
-    shoulder.add(upperBand);
-
-    const elbow = new THREE.Group();
-    elbow.position.y = -ARM_UPPER_LENGTH;
-    shoulder.add(elbow);
-    const forearm = part(new THREE.CapsuleGeometry(0.067, 0.21, 2, 8), materials.jacket);
-    forearm.position.y = -0.135;
-    elbow.add(forearm);
-    const bracer = part(new THREE.BoxGeometry(0.12, 0.22, 0.09), materials.armor);
-    bracer.position.set(0, -0.17, -0.047);
-    elbow.add(bracer);
-    const cuff = part(new THREE.CylinderGeometry(0.07, 0.07, 0.06, 8), materials.strap);
-    cuff.position.y = -0.075;
-    elbow.add(cuff);
-
-    const hand = new THREE.Group();
-    hand.position.y = -ARM_FOREARM_LENGTH;
-    elbow.add(hand);
-    const palm = part(new THREE.SphereGeometry(0.078, 9, 7), materials.glove);
-    palm.scale.set(0.82, 0.78, 1.08);
-    hand.add(palm);
-    const thumb = part(new THREE.CapsuleGeometry(0.022, 0.055, 1, 6), materials.glove);
-    thumb.rotation.z = side * 0.55;
-    thumb.position.set(side * -0.052, -0.01, -0.03);
-    hand.add(thumb);
-
-    mergeStaticMeshes(shoulder);
-    mergeStaticMeshes(elbow);
-    mergeStaticMeshes(hand);
-    return { joint: shoulder, elbow, hand };
-  }
-
-  _buildLeg(side) {
-    const materials = this.materialsByName;
-    const joint = new THREE.Group();
-    joint.position.set(side * 0.115, 0, 0);
-    this.hips.add(joint);
-
-    const thigh = part(new THREE.CapsuleGeometry(0.097, 0.27, 2, 8), materials.pants);
-    thigh.position.y = -0.22;
-    joint.add(thigh);
-    const thighPanel = part(new THREE.BoxGeometry(0.12, 0.23, 0.07), materials.armor);
-    thighPanel.position.set(0, -0.21, -0.082);
-    joint.add(thighPanel);
-
-    const knee = new THREE.Group();
-    knee.position.y = -LEG_UPPER_LENGTH;
-    joint.add(knee);
-    const shin = part(new THREE.CapsuleGeometry(0.074, 0.25, 2, 8), materials.pants);
-    shin.position.y = -0.19;
-    knee.add(shin);
-    const shinGuard = part(new THREE.BoxGeometry(0.13, 0.28, 0.065), materials.armor);
-    shinGuard.position.set(0, -0.18, -0.07);
-    knee.add(shinGuard);
-    const boot = part(new THREE.BoxGeometry(0.19, 0.14, 0.31), materials.boots);
-    boot.position.set(0, -0.4, -0.055);
-    knee.add(boot);
-    const sole = part(new THREE.BoxGeometry(0.195, 0.035, 0.315), materials.metal);
-    sole.position.set(0, -0.475, -0.055);
-    knee.add(sole);
-    mergeStaticMeshes(joint);
-    mergeStaticMeshes(knee);
-    return { joint, knee };
-  }
-
-  _onJump() { this._jumpBounce = 0.13; }
-
-  _onLand(payload) {
-    this._landBounce = clamp((payload?.speed ?? 0) / 14, 0, 0.3);
-  }
-
-  _createViewState() {
-    return {
-      position: new THREE.Vector3(), velocity: new THREE.Vector3(), yaw: 0,
-      speed: 0, onGround: true, sprinting: false, moving: false,
+    this._playAction('idle', true);
+    renderer.actorsGroup.add(this.root);
+    this.view = {
+      position: new THREE.Vector3(),
+      velocity: new THREE.Vector3(),
+      yaw: 0,
+      speed: 0,
+      onGround: true,
+      sprinting: false,
+      moving: false,
     };
+    this._syncFromPlayer(true);
+
+    this.player?.controller?.events.on('jump', () => { this._jumping = true; });
+    this.player?.controller?.events.on('land', () => { this._jumping = false; });
+    this._unsubscribe.push(
+      game.bus.on('combat:player:eliminated', () => { this.downed = true; }),
+    );
+    this.loadedModel = true;
+  }
+
+  _findAction(exactName, fallbackPattern) {
+    const exact = this.actions.get(exactName);
+    if (exact) return exact;
+    for (const [name, action] of this.actions) {
+      if (fallbackPattern.test(name)) return action;
+    }
+    return null;
+  }
+
+  _playAction(name, immediate = false) {
+    if (name === this._currentActionName) return;
+    const next = name === 'aim' ? this.aimAction : name === 'run' ? this.runAction : this.idleAction;
+    const previous = this._currentActionName === 'aim'
+      ? this.aimAction
+      : this._currentActionName === 'run'
+        ? this.runAction
+        : this.idleAction;
+    next.reset().play();
+    if (!immediate && previous && previous !== next) previous.crossFadeTo(next, 0.2, false);
+    else next.setEffectiveWeight(1);
+    this._currentActionName = name;
   }
 
   _syncFromPlayer(snap = false) {
     const state = this.player?.state;
-    if (!state) return;
-    const view = this.view;
-    view.position.copy(state.position);
-    view.velocity.copy(state.velocity);
-    view.yaw = state.yaw;
-    view.speed = state.speed;
-    view.onGround = state.onGround;
-    view.sprinting = state.sprinting;
-    view.moving = state.moving;
+    if (!state || !this.view) return;
+    this.view.position.copy(state.position);
+    this.view.velocity.copy(state.velocity);
+    this.view.yaw = state.yaw;
+    this.view.speed = state.speed;
+    this.view.onGround = state.onGround;
+    this.view.sprinting = state.sprinting;
+    this.view.moving = state.moving;
     if (snap) {
-      this.root.position.copy(view.position);
-      this.model.rotation.y = view.yaw;
+      this.root.position.copy(this.view.position);
+      this.model.rotation.y = this.view.yaw;
     }
   }
 
   update(dt) {
-    this.player ??= this.game?.services.get('player');
-    this.camera ??= this.game?.services.get('camera3p');
-    this.combat ??= this.game?.services.get('combat');
-    if (!this.player?.state) return;
+    if (!this.player?.state || !this.loadedModel) return;
     this._syncFromPlayer(false);
-    this._animate(dt);
-    this._alignSupportHand();
+    this.root.position.copy(this.view.position);
+    this.model.rotation.y = dampAngle(this.model.rotation.y, this.view.yaw, 14, dt);
+
+    const aiming = !this.downed && (this.combat?.aimBlend ?? 0) > 0.35;
+    const moving = !this.downed && this.view.onGround && this.view.moving
+      && this.view.speed > 0.65;
+    const next = aiming ? 'aim' : moving ? 'run' : 'idle';
+    this._playAction(next);
+    this.mixer.update(dt);
+
+    if (this.downed) {
+      this.model.rotation.z = damp(this.model.rotation.z, Math.PI / 2, 4, dt);
+    }
     this._updateVisibility();
   }
 
-  _animate(dt) {
-    const view = this.view;
-    this.root.position.copy(view.position);
-    this.model.rotation.y = dampAngle(this.model.rotation.y, view.yaw, 14, dt);
-
-    const speedRatio = clamp(view.speed / 8.4, 0, 1.2);
-    const targetWalk = view.onGround && view.moving && speedRatio > 0.05 ? 1 : 0;
-    const targetAir = view.onGround ? 0 : 1;
-    this.walkWeight = damp(this.walkWeight, targetWalk, 10, dt);
-    this.airWeight = damp(this.airWeight, targetAir, 12, dt);
-
-    const strideRate = 5.2 + speedRatio * 5.2;
-    this.walkPhase += dt * strideRate * (0.35 + this.walkWeight * 0.65);
-    const swing = Math.sin(this.walkPhase) * (0.26 + 0.38 * speedRatio) * this.walkWeight;
-    const idleTime = (this._idleTime = (this._idleTime ?? 0) + dt);
-    const breathe = Math.sin(idleTime * 1.6) * 0.018 * (1 - this.walkWeight);
-    const idleArm = Math.sin(idleTime * 1.4) * 0.035 * (1 - this.walkWeight);
-    const aim = this.downed ? 0 : this.combat?.aimBlend ?? 0;
-    const airborne = this.airWeight;
-    const rising = clamp(view.velocity.y / 7, -1, 1);
-
-    this.legs.left.joint.rotation.x = -swing + airborne * (-0.38 - rising * 0.16);
-    this.legs.right.joint.rotation.x = swing + airborne * (0.3 + rising * 0.13);
-    this.legs.left.knee.rotation.x = Math.max(0, swing) * 0.48 + airborne * 0.55;
-    this.legs.right.knee.rotation.x = Math.max(0, -swing) * 0.48 + airborne * 0.42;
-
-    const rightShoulderX = 0.12 + aim * 0.98 - swing * 0.12 + airborne * (-0.38 - rising * 0.32);
-    const rightElbowX = -0.08 - aim * 0.12 + airborne * 0.12;
-    this.arms.right.joint.rotation.set(rightShoulderX, 0, -0.035 + idleArm * 0.25);
-    this.arms.right.elbow.rotation.set(rightElbowX, 0, 0);
-    this._rightCombined.copy(this.arms.right.joint.quaternion).multiply(this.arms.right.elbow.quaternion);
-    this.arms.right.hand.quaternion.copy(this._rightCombined).invert();
-
-    this.arms.left.joint.rotation.set(0.12 + aim * 0.35 + swing * 0.23 + airborne * -0.36, 0, 0.08 + aim * 0.24);
-    this.arms.left.elbow.rotation.set(-0.1 + aim * 0.18 + airborne * 0.1, 0, 0);
-    this.arms.left.hand.rotation.set(-0.04, 0, 0);
-
-    const lean = speedRatio * 0.11 * this.walkWeight * (1 - aim) + airborne * 0.075;
-    this.hips.rotation.x = lean;
-    this.neck.rotation.x = -lean * 0.65;
-
-    this.model.rotation.x = damp(this.model.rotation.x, this.downed ? -Math.PI / 2 : 0, 6, dt);
-    const bob = Math.abs(Math.sin(this.walkPhase)) * 0.04 * this.walkWeight;
-    this._jumpBounce = Math.max(0, (this._jumpBounce ?? 0) - dt);
-    this._landBounce = Math.max(0, (this._landBounce ?? 0) - dt * 2.5);
-    const squash = this._landBounce * -1 + this._jumpBounce * 0.45;
-    this.model.position.y = bob + breathe + squash;
-    this.model.scale.y = 1 + this._jumpBounce * 0.55 - this._landBounce * 0.72;
-    this.model.scale.x = 1 - this._jumpBounce * 0.22 + this._landBounce * 0.3;
-    this.model.scale.z = this.model.scale.x;
-  }
-
-  /** Aim the support hand at the rifle's foregrip with a two-bone IK solve. */
-  _alignSupportHand() {
-    const aim = this.downed ? 0 : this.combat?.aimBlend ?? 0;
-    const grip = this.combat?.weaponView?.model?.getObjectByName('support-grip');
-    if (aim < 0.06 || !grip) return;
-
-    this.root.updateMatrixWorld(true);
-    grip.getWorldPosition(this._tmpWorld);
-    this.hips.worldToLocal(this._tmpWorld);
-    const shoulderPosition = this.arms.left.joint.position;
-    this._tmpLocal.copy(this._tmpWorld).sub(shoulderPosition);
-    const upper = ARM_UPPER_LENGTH;
-    const lower = ARM_FOREARM_LENGTH;
-    const distance = clamp(this._tmpLocal.length(), Math.abs(upper - lower) + 0.001, upper + lower - 0.002);
-    const direction = this._tmpLocal.clone().normalize();
-    const clampedTarget = direction.clone().multiplyScalar(distance);
-    const pole = new THREE.Vector3(0, 0, -1);
-    pole.addScaledVector(direction, -pole.dot(direction));
-    if (pole.lengthSq() < 1e-5) pole.set(0, 1, 0).addScaledVector(direction, -direction.y);
-    pole.normalize();
-
-    const along = (upper * upper - lower * lower + distance * distance) / (2 * distance);
-    const bend = Math.sqrt(Math.max(0, upper * upper - along * along));
-    const elbowPosition = shoulderPosition.clone()
-      .addScaledVector(direction, along)
-      .addScaledVector(pole, bend);
-    const firstDirection = elbowPosition.sub(shoulderPosition).normalize();
-    const modelTarget = shoulderPosition.clone().add(clampedTarget);
-    const elbowModel = shoulderPosition.clone().addScaledVector(firstDirection, upper);
-    const secondDirection = modelTarget.sub(elbowModel).normalize();
-
-    this._leftIkShoulder.setFromUnitVectors(DOWN, firstDirection);
-    secondDirection.applyQuaternion(this._leftIkShoulder.clone().invert());
-    this._leftIkElbow.setFromUnitVectors(DOWN, secondDirection.normalize());
-    this._leftIkHand.copy(this._leftIkShoulder).multiply(this._leftIkElbow).invert();
-
-    this.arms.left.joint.quaternion.slerp(this._leftIkShoulder, aim);
-    this.arms.left.elbow.quaternion.slerp(this._leftIkElbow, aim);
-    this.arms.left.hand.quaternion.slerp(this._leftIkHand, aim);
-  }
-
-  /** Combat calls this after posing the rifle so IK follows the current frame. */
-  alignWeaponSupport() { this._alignSupportHand(); }
+  /** The GLB's Aim clip poses both arms; no procedural IK should fight it. */
+  alignWeaponSupport() {}
 
   _updateVisibility() {
     const distance = this.camera?.currentDistance;
@@ -382,92 +244,12 @@ export class CharacterView {
   }
 
   dispose() {
-    for (const off of this._unsubscribe ?? []) off();
+    for (const off of this._unsubscribe) off();
     this._unsubscribe = [];
+    this.mixer?.stopAllAction();
     this.root.parent?.remove(this.root);
     this.root.traverse((child) => child.geometry?.dispose?.());
     for (const material of this.materials) material.dispose();
     this.materials.length = 0;
-  }
-}
-
-const HIP_HEIGHT = 0.92;
-const ARM_UPPER_LENGTH = 0.27;
-const ARM_FOREARM_LENGTH = 0.27;
-const LEG_UPPER_LENGTH = 0.42;
-const DOWN = new THREE.Vector3(0, -1, 0);
-
-const DEFAULT_COLORS = {
-  jacket: '#344e50',
-  armor: '#465c5c',
-  pants: '#30383b',
-  boots: '#20282b',
-  skin: '#bb8c68',
-  helmet: '#454d48',
-  pack: '#514634',
-  strap: '#272f30',
-  glove: '#252a29',
-  metal: '#68716e',
-  visor: '#315560',
-  accent: '#57b7a5',
-};
-
-function part(geometry, material) {
-  const mesh = new THREE.Mesh(geometry, material);
-  mesh.castShadow = true;
-  mesh.receiveShadow = true;
-  return mesh;
-}
-
-function addBox(parent, size, position, material, name = 'armor-detail') {
-  const mesh = part(new THREE.BoxGeometry(size[0], size[1], size[2]), material);
-  mesh.position.set(position[0], position[1], position[2]);
-  mesh.name = name;
-  parent.add(mesh);
-  return mesh;
-}
-
-function mergeStaticMeshes(parent) {
-  const meshes = parent.children.filter((child) => child.isMesh);
-  if (meshes.length < 2) return;
-
-  const batches = new Map();
-  for (const mesh of meshes) {
-    const material = mesh.material;
-    const geometries = batches.get(material) ?? [];
-    mesh.updateMatrix();
-    const geometry = mesh.geometry.clone();
-    geometry.applyMatrix4(mesh.matrix);
-    geometry.clearGroups();
-    geometries.push(geometry);
-    batches.set(material, geometries);
-  }
-
-  const mergedBatches = [];
-  try {
-    for (const [material, geometries] of batches) {
-      if (geometries.length === 1) {
-        mergedBatches.push({ material, geometry: geometries[0] });
-        continue;
-      }
-      const geometry = mergeGeometries(geometries, false);
-      if (!geometry) throw new Error('Incompatible character part geometry');
-      mergedBatches.push({ material, geometry });
-    }
-  } catch {
-    for (const geometries of batches.values()) {
-      for (const geometry of geometries) geometry.dispose();
-    }
-    return;
-  }
-
-  for (const mesh of meshes) {
-    parent.remove(mesh);
-    mesh.geometry.dispose();
-  }
-  for (const [index, batch] of mergedBatches.entries()) {
-    const mesh = part(batch.geometry, batch.material);
-    mesh.name = `${parent.name || 'rig'}-batch-${index}`;
-    parent.add(mesh);
   }
 }
