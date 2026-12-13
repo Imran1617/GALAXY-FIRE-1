@@ -54,7 +54,7 @@ test('GALAXY FIRE 1 branded game engine boots', async ({ page }) => {
   expect(state.character.loadedModel).toBe(true);
   expect(state.character.boneCount).toBe(18);
   expect(state.character.animations).toEqual(
-    expect.arrayContaining(['GF1_Idle_Breathing', 'GF1_Run', 'GF1_Aim']),
+    expect.arrayContaining(['Idle', 'Run', 'Rifle aim idle']),
   );
   expect(state.canvasSize[0]).toBeGreaterThan(0);
   await page.screenshot({ path: 'artifacts/galaxy-fire-1-last-zone-engine.png', fullPage: true });
