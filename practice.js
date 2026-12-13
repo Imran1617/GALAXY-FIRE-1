@@ -106,10 +106,12 @@ const modeKey = params.get("mode") || "battle_royale";
 const theme = themes[mapKey] || themes.lion_island;
 scene.background.setHex(theme.sky); scene.fog.color.setHex(theme.sky);
 const groundMat = new THREE.MeshStandardMaterial({color:theme.ground,roughness:1});
+let shoreMat=null;
 if(mapKey==="lion_island"){
  const water=new THREE.Mesh(new THREE.PlaneGeometry(260,260),new THREE.MeshStandardMaterial({color:0x15566b,roughness:.22,metalness:.12}));
  water.rotation.x=-Math.PI/2;water.position.y=-.22;scene.add(water);
- const shore=new THREE.Mesh(new THREE.RingGeometry(76,79,96),new THREE.MeshStandardMaterial({color:0xb5a27c,roughness:1}));
+ shoreMat=new THREE.MeshStandardMaterial({color:0xb5a27c,roughness:1});
+ const shore=new THREE.Mesh(new THREE.RingGeometry(76,79,96),shoreMat);
  shore.rotation.x=-Math.PI/2;shore.position.y=.012;scene.add(shore);
 }
 const groundGeometry=mapKey==="lion_island"?new THREE.CircleGeometry(76,96):new THREE.PlaneGeometry(180,180);
@@ -119,9 +121,35 @@ ground.rotation.x=-Math.PI/2; ground.receiveShadow=true; scene.add(ground);
 // Local, self-hosted CC0 glTF map assets. The service worker caches these same-origin files.
 const mapAssetLoader=new GLTFLoader();
 const mapAssetGroup=new THREE.Group();scene.add(mapAssetGroup);
-const mapAssetStatus={map:mapKey,loaded:[],failed:[],instances:0,ready:false};
+const mapAssetStatus={map:mapKey,loaded:[],failed:[],textures:[],textureFailures:[],instances:0,ready:false};
 window.gf1MapAssetStatus=mapAssetStatus;
 const mapAssetJobs=[];
+const mapTextureJobs=[];
+function loadGroundTexture(id,material,repeat=16){
+ const root=`./assets/map-assets/textures/${id}/`;
+ const loader=new THREE.TextureLoader();
+ const job=Promise.all([
+  loader.loadAsync(root+"diff_1k.jpg"),
+  loader.loadAsync(root+"rough_1k.jpg")
+ ]).then(([diffuse,roughness])=>{
+  for(const texture of [diffuse,roughness]){
+   texture.wrapS=THREE.RepeatWrapping;texture.wrapT=THREE.RepeatWrapping;
+   texture.repeat.set(repeat,repeat);texture.generateMipmaps=true;
+   texture.minFilter=THREE.LinearMipmapLinearFilter;texture.magFilter=THREE.LinearFilter;
+  }
+  diffuse.colorSpace=THREE.SRGBColorSpace;
+  roughness.colorSpace=THREE.NoColorSpace;
+  material.map=diffuse;material.roughnessMap=roughness;material.roughness=1;material.metalness=0;material.needsUpdate=true;
+  mapAssetStatus.textures.push(id);
+ }).catch(error=>{
+  mapAssetStatus.textureFailures.push({id,error:String(error)});
+  console.error("GALAXY FIRE 1 ground texture failed:",id,error);
+ });
+ mapTextureJobs.push(job);
+}
+const groundTextureId=mapKey==="lion_island"?"forest_ground_05":mapKey==="sunfall"?"dry_ground_01":"concrete_floor_worn_02";
+loadGroundTexture(groundTextureId,groundMat,mapKey==="shadowland"?12:18);
+if(shoreMat)loadGroundTexture("coast_sand_01",shoreMat,12);
 function queueMapAsset(id,placements){
  const path=`./assets/map-assets/models/${id}/${id}_1k.gltf`;
  const job=mapAssetLoader.loadAsync(path).then(gltf=>{
@@ -215,6 +243,7 @@ function building(x,z,w=6,d=5){
 building(-13,-12,7,6);building(14,-17,8,6);building(-17,16,6,7);building(18,15,7,7);
 // Three original arena landmarks make the selected map readable at a glance.
 const roadMat=new THREE.MeshStandardMaterial({color:mapKey==="sunfall"?0x665746:0x343d40,roughness:1});
+loadGroundTexture("asphalt_03",roadMat,10);
 const road=new THREE.Mesh(new THREE.PlaneGeometry(82,6),roadMat);
 road.rotation.x=-Math.PI/2;road.position.set(0,.025,4);road.receiveShadow=true;scene.add(road);
 const stripeMat=new THREE.MeshBasicMaterial({color:mapKey==="shadowland"?0x8a8790:0xe0d2a0});
@@ -300,8 +329,9 @@ if(mapKey==="lion_island"){
  ]);
  queueMapAsset("shrub_02",cityShrubs);
 }
-Promise.all(mapAssetJobs).then(()=>{
+Promise.all([...mapAssetJobs,...mapTextureJobs]).then(()=>{
  mapAssetStatus.loaded.sort();
+ mapAssetStatus.textures.sort();
  mapAssetStatus.ready=true;
  window.dispatchEvent(new CustomEvent("gf1-map-assets-ready",{detail:{...mapAssetStatus}}));
 });
