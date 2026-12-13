@@ -7,9 +7,14 @@ test('GALAXY FIRE 1 branded game engine boots', async ({ page }) => {
   await expect(page).toHaveTitle(/GALAXY FIRE 1/);
   await expect(page.locator('#game-canvas')).toBeVisible();
   await expect(page.locator('link[rel="stylesheet"][href="./src/styles/main.css"]')).toHaveCount(1);
+
+  // The loading screen is removed after the engine's first frame, so verify
+  // its branding while the boot overlay is still present.
+  await expect(page.locator('.boot__brand h1')).toContainText('GALAXY');
+  await expect(page.locator('.boot__credit')).toHaveText('DEVELOPED BY SHAHZAIB MALIK');
+
   await page.waitForFunction(() => Boolean(window.LAST_ZONE?.game), null, { timeout: 45000 });
-  await expect(page.getByRole('heading', { name: 'GALAXY FIRE 1' })).toBeVisible();
-  await expect(page.getByText('DEVELOPED BY SHAHZAIB MALIK')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Enter Island' })).toBeVisible();
   await page.getByRole('button', { name: 'Enter Island' }).click();
   await expect(page.locator('.overlay')).toHaveClass(/overlay--hidden/);
   await page.waitForTimeout(1200); // allow the first live world frames to render
