@@ -5,6 +5,7 @@ on:
     branches: [integration/last-zone-engine, gf1/zonezero-rebrand]
     paths:
       - 'last-zone/**'
+      - 'assets/**'
       - 'index.html'
       - 'tests/last-zone-engine.spec.cjs'
       - '.github/workflows/last-zone-smoke.yml'
