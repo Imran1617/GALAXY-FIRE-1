@@ -312,20 +312,20 @@ const cityShrubs=[
  {x:-10,z:-14,scale:.9},{x:12,z:24,scale:.9}
 ];
 if(mapKey==="lion_island"){
- queueMapAsset("modular_fort_01",[{x:0,z:-21,scale:1.0,rotation:-.25}]);
- queueMapAsset("modular_wooden_pier",[{x:-10,z:-19,scale:1.2,rotation:Math.PI/2}]);
+ queueMapAsset("modular_fort_01",[{x:0,z:-21,scale:.35,rotation:-.25}]);
+ queueMapAsset("modular_wooden_pier",[{x:-9,z:-18,scale:.8,rotation:Math.PI/2}]);
  queueMapAsset("shrub_02",islandShrubs);
 }else if(mapKey==="sunfall"){
  queueMapAsset("quiver_tree_02",[
-  {x:-7,z:-18,scale:1.9},{x:13,z:22,scale:1.9},{x:7,z:-22,scale:1.8}
+  {x:-5,z:-15,scale:2.4},{x:13,z:22,scale:2.1},{x:7,z:-18,scale:2.2}
  ]);
  queueMapAsset("namaqualand_boulder_02",[
-  {x:-9,z:-7,scale:1.25},{x:10,z:14,scale:1.25},{x:4,z:-28,scale:1.2}
+  {x:-8,z:-7,scale:1.4},{x:10,z:14,scale:1.35},{x:4,z:-24,scale:1.35}
  ]);
  queueMapAsset("shrub_02",desertShrubs);
 }else{
  queueMapAsset("modular_urban_apartments_facade",[
-  {x:0,z:-23,scale:.34,rotation:0}
+  {x:0,z:-19,scale:.72,rotation:Math.PI/2}
  ]);
  queueMapAsset("shrub_02",cityShrubs);
 }
@@ -1016,7 +1016,7 @@ const clock=new THREE.Clock();
 let locomotionPhase=0,rigRecoil=0;
 function animate(){
  requestAnimationFrame(animate);
- const dt=Math.min(clock.getDelta(),.04);fireCooldown=Math.max(0,fireCooldown-dt);
+ const dt=Math.min(clock.getDelta(),lowPowerDevice?.1:.05);fireCooldown=Math.max(0,fireCooldown-dt);
  if(insertion.active){
   updateInsertion(dt);
   const insertTarget=new THREE.Vector3(player.position.x,player.position.y+2.1,player.position.z);
