@@ -8,6 +8,8 @@ const SUPABASE_KEY = "sb_publishable_GWgCa4ROhkEoVLwgGnSU4Q_xGu44qVL";
 const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const $ = (selector) => document.querySelector(selector);
+const lowPowerDevice=window.matchMedia("(max-width: 760px)").matches||(navigator.hardwareConcurrency||8)<=4;
+window.gf1RenderProfile={lowPowerDevice,pixelRatio:Math.min(devicePixelRatio||1,lowPowerDevice?1:1.5),shadows:!lowPowerDevice};
 
 // One original rigged operative is shared by the local player, practice AI and online opponents.
 const operativeLoader = new GLTFLoader();
@@ -35,8 +37,8 @@ function attachOperativeVisual(root, role) {
   model.rotation.y = Math.PI;
   model.traverse((node) => {
    if (node.isMesh) {
-    node.castShadow = true;
-    node.receiveShadow = true;
+    node.castShadow = !lowPowerDevice;
+    node.receiveShadow = !lowPowerDevice;
     if (node.material) {
      const materials = Array.isArray(node.material) ? node.material : [node.material];
      materials.forEach((material) => { material.side = THREE.FrontSide; });
@@ -78,10 +80,10 @@ function updateOperativeVisual(root, clipName, delta) {
 }
 
 const canvas = document.querySelector("#game");
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.6));
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: !lowPowerDevice, powerPreference: "high-performance" });
+renderer.setPixelRatio(window.gf1RenderProfile.pixelRatio);
 renderer.setSize(innerWidth, innerHeight);
-renderer.shadowMap.enabled = true;
+renderer.shadowMap.enabled = !lowPowerDevice;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 
@@ -91,7 +93,7 @@ scene.fog = new THREE.Fog(0x8bb9c4, 35, 110);
 const camera = new THREE.PerspectiveCamera(68, innerWidth / innerHeight, 0.1, 160);
 scene.add(new THREE.HemisphereLight(0xd8f4ff, 0x344333, 2.0));
 const sun = new THREE.DirectionalLight(0xffe4b4, 2.7);
-sun.position.set(-20, 35, 18); sun.castShadow = true; scene.add(sun);
+sun.position.set(-20, 35, 18); sun.castShadow = !lowPowerDevice; scene.add(sun);
 
 const themes = {
  lion_island: { ground:0x526b4b, accent:0x3a5c47, sky:0x8bb9c4, hut:0x75634b },
@@ -132,7 +134,7 @@ function queueMapAsset(id,placements){
    model.position.set(placement.x-center.x*scale,(placement.y??0)-bounds.min.y*scale,placement.z-center.z*scale);
    model.rotation.y=placement.rotation??0;
    model.traverse(node=>{
-    if(node.isMesh){node.castShadow=true;node.receiveShadow=true;node.frustumCulled=true;}
+    if(node.isMesh){node.castShadow=false;node.receiveShadow=false;node.frustumCulled=true;}
    });
    mapAssetGroup.add(model);
    mapAssetStatus.instances++;
