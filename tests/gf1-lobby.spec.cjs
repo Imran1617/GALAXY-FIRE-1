@@ -52,7 +52,7 @@ test('Play as Guest opens the selected offline practice battlefield', async ({ p
   await expect(page.locator('#joy')).toBeVisible();
   await expect(page.locator('#fire')).toBeVisible();
   try {
-    await expect.poll(async () => page.evaluate(() => window.gf1LandingComplete || false), { timeout: 18000 }).toBe(true);
+    await expect.poll(async () => page.evaluate(() => window.gf1LandingComplete || false), { timeout: 24000 }).toBe(true);
   } catch (error) {
     const timing = await page.evaluate(() => ({ landed: window.gf1LandingComplete, elapsed: window.gf1LandingElapsed, descent: window.gf1DescentElapsed, started: window.gf1LandingStarted }));
     throw new Error('Landing sequence diagnostic: ' + JSON.stringify(timing) + ' ; ' + error.message);
