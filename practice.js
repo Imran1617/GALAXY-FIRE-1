@@ -271,33 +271,33 @@ if(mapKey==="lion_island"){
 
 // Load only the PBR models used by the selected map; placements stay outside the central spawn lanes.
 const islandShrubs=[
- {x:-38,z:-24,scale:1.15},{x:-35,z:15,scale:1.1},{x:-23,z:37,scale:1.2},
- {x:20,z:37,scale:1.1},{x:38,z:18,scale:1.15},{x:37,z:-23,scale:1.1}
+ {x:-23,z:-18,scale:1.15},{x:-22,z:12,scale:1.1},{x:-17,z:-31,scale:1.2},
+ {x:20,z:-28,scale:1.1},{x:23,z:15,scale:1.15},{x:27,z:-8,scale:1.1}
 ];
 const desertShrubs=[
- {x:-38,z:-20,scale:1.05},{x:-28,z:35,scale:1.1},{x:37,z:26,scale:1.05},
- {x:39,z:-25,scale:1.1}
+ {x:-23,z:-18,scale:1.05},{x:-22,z:25,scale:1.1},{x:24,z:22,scale:1.05},
+ {x:25,z:-24,scale:1.1}
 ];
 const cityShrubs=[
- {x:-38,z:-24,scale:.9},{x:-36,z:26,scale:.9},{x:38,z:28,scale:.9},{x:38,z:-25,scale:.9}
+ {x:-24,z:-18,scale:.9},{x:-23,z:24,scale:.9},{x:24,z:24,scale:.9},{x:24,z:-18,scale:.9}
 ];
 if(mapKey==="lion_island"){
- queueMapAsset("modular_fort_01",[{x:31,z:-31,scale:1.0,rotation:-.25}]);
- queueMapAsset("modular_wooden_pier",[{x:-32,z:-31,scale:1.0,rotation:Math.PI/2}]);
+ queueMapAsset("modular_fort_01",[{x:17,z:-19,scale:1.0,rotation:-.25}]);
+ queueMapAsset("modular_wooden_pier",[{x:-17,z:-19,scale:1.2,rotation:Math.PI/2}]);
  queueMapAsset("shrub_02",islandShrubs);
 }else if(mapKey==="sunfall"){
  queueMapAsset("quiver_tree_02",[
-  {x:-34,z:-29,scale:1.9},{x:-31,z:28,scale:1.8},{x:34,z:30,scale:1.9},
-  {x:38,z:-25,scale:1.8},{x:-40,z:10,scale:1.8},{x:10,z:42,scale:1.8}
+  {x:-18,z:-18,scale:1.9},{x:-22,z:20,scale:1.8},{x:19,z:22,scale:1.9},
+  {x:22,z:-19,scale:1.8},{x:-25,z:5,scale:1.8},{x:8,z:28,scale:1.8}
  ]);
  queueMapAsset("namaqualand_boulder_02",[
-  {x:-36,z:-8,scale:1.25},{x:-22,z:35,scale:1.1},{x:32,z:18,scale:1.25},
-  {x:39,z:-6,scale:1.1},{x:12,z:-39,scale:1.2}
+  {x:-18,z:-7,scale:1.25},{x:-14,z:27,scale:1.1},{x:16,z:14,scale:1.25},
+  {x:23,z:-5,scale:1.1},{x:10,z:-28,scale:1.2}
  ]);
  queueMapAsset("shrub_02",desertShrubs);
 }else{
  queueMapAsset("modular_urban_apartments_facade",[
-  {x:30,z:-33,scale:.34,rotation:0},{x:-34,z:30,scale:.34,rotation:Math.PI}
+  {x:18,z:-22,scale:.34,rotation:0},{x:-20,z:-22,scale:.34,rotation:Math.PI}
  ]);
  queueMapAsset("shrub_02",cityShrubs);
 }
@@ -1084,9 +1084,14 @@ function animate(){
    updateHud();
   }
  }
- const target=new THREE.Vector3(player.position.x,player.position.y+(crouching?1.25:2.1),player.position.z);
- const distance=aiming?4.8:8;
- const offset=new THREE.Vector3(Math.sin(yaw)*distance,aiming?3.2:4.3+pitch*2,Math.cos(yaw)*distance);
+ const forwardDistance=aiming?5.2:4.0;
+ const target=new THREE.Vector3(
+  player.position.x+Math.sin(yaw)*forwardDistance,
+  player.position.y+(crouching?1.35:1.7),
+  player.position.z-Math.cos(yaw)*forwardDistance
+ );
+ const distance=aiming?7:10;
+ const offset=new THREE.Vector3(-Math.sin(yaw)*distance,aiming?2.5:3.2+pitch*1.5,Math.cos(yaw)*distance);
  camera.position.lerp(target.clone().add(offset),.12);camera.lookAt(target);
  renderer.render(scene,camera);
 }
