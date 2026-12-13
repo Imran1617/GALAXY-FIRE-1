@@ -350,7 +350,11 @@ window.gf1LandingComplete=false;
 const insertion={active:true,elapsed:0,descentStarted:false,descentElapsed:0,duration:7.1,landed:false};
 player.position.set(0,31,0);
 function updateInsertion(dt){
- insertion.elapsed+=dt;insertionAircraft.position.x=-72+insertion.elapsed*18;insertionAircraft.position.y=38+Math.sin(insertion.elapsed*1.7)*.28;insertionAircraft.rotation.z=Math.sin(insertion.elapsed*1.2)*.012;
+ insertion.elapsed+=dt;
+ window.gf1LandingElapsed=insertion.elapsed;
+ window.gf1DescentElapsed=insertion.descentElapsed;
+ window.gf1LandingStarted=insertion.descentStarted;
+ insertionAircraft.position.x=-72+insertion.elapsed*18;insertionAircraft.position.y=38+Math.sin(insertion.elapsed*1.7)*.28;insertionAircraft.rotation.z=Math.sin(insertion.elapsed*1.2)*.012;
  if(insertion.elapsed>8.1&&insertionAircraft.parent)scene.remove(insertionAircraft);
  if(insertion.elapsed>=2.55&&!insertion.descentStarted){insertion.descentStarted=true;parachute.visible=true;const message=$("#message");if(message)message.textContent="JUMP! PARACHUTE DEPLOYED";}
  if(insertion.descentStarted){
