@@ -15,5 +15,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
+      - name: Get the open-source Poly Haven fetch utility
+        run: git clone --depth 1 https://github.com/intisor/polyhaven-fetch.git /tmp/polyhaven-fetch
       - name: Check free CC0 asset plan at 1K
-        run: npx --yes polyhaven-fetch@0.1.0 --from assets/gf1-map-assets.json --out /tmp/gf1-map-assets --res 1k --dry-run --json
+        run: node /tmp/polyhaven-fetch/bin/polyhaven-fetch.mjs --from assets/gf1-map-assets.json --out /tmp/gf1-map-assets --res 1k --dry-run --json
