@@ -1,0 +1,100 @@
+name: GALAXY FIRE 1 Cloudflare package
+
+on:
+  push:
+    branches: [integration/last-zone-engine]
+    paths:
+      - 'last-zone/**'
+      - 'icons/gf1.svg'
+      - '.github/workflows/cloudflare-package.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-verify-package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install browser test tools
+        run: |
+          npm install --no-save @playwright/test
+          npx playwright install --with-deps chromium
+      - name: Assemble Cloudflare site with the real game as the entry point
+        run: |
+          rm -rf dist
+          mkdir -p dist/site
+          cp -R last-zone dist/site/last-zone
+          mkdir -p dist/site/icons
+          cp icons/gf1.svg dist/site/icons/gf1.svg
+          cat > dist/site/index.html <<'HTML'
+          <!doctype html>
+          <html lang="en">
+          <head>
+            <meta charset="utf-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+            <meta http-equiv="refresh" content="0; url=/last-zone/index.html">
+            <title>GALAXY FIRE 1</title>
+          </head>
+          <body>
+            <p>Opening GALAXY FIRE 1… <a href="/last-zone/index.html">Tap here if the game does not open.</a></p>
+            <script>location.replace('/last-zone/index.html');</script>
+          </body>
+          </html>
+          HTML
+          printf '/* /last-zone/index.html 200\n' > dist/site/_redirects
+          (cd dist/site && zip -qr ../GALAXY-FIRE-1-CLOUDFLARE.zip .)
+          unzip -t dist/GALAXY-FIRE-1-CLOUDFLARE.zip
+          unzip -Z1 dist/GALAXY-FIRE-1-CLOUDFLARE.zip | sort
+      - name: Verify packaged entry point on a mobile viewport
+        run: |
+          python3 -m http.server 4173 --directory dist/site --bind 127.0.0.1 > /tmp/gf1-package-server.log 2>&1 &
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:4173/ >/dev/null; then break; fi
+            sleep 1
+          done
+          mkdir -p artifacts
+          node --input-type=module <<'NODE'
+          import { chromium } from 'playwright';
+          const browser = await chromium.launch({headless:true, args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-webgl']});
+          const context = await browser.newContext({viewport:{width:412,height:915},deviceScaleFactor:2,isMobile:true,hasTouch:true});
+          const page = await context.newPage();
+          page.setDefaultTimeout(60000);
+          await page.goto('http://127.0.0.1:4173/', {waitUntil:'domcontentloaded'});
+          await page.waitForURL('**/last-zone/index.html');
+          if (!/GALAXY FIRE 1/.test(await page.title())) throw new Error('Wrong title');
+          await page.locator('#game-canvas').waitFor({state:'visible'});
+          await page.waitForFunction(() => Boolean(window.LAST_ZONE?.game));
+          await page.getByRole('button',{name:'Enter Island'}).click();
+          await page.waitForTimeout(1000);
+          const state = await page.evaluate(() => {
+            const game=window.LAST_ZONE.game;
+            const world=game.services.get('world');
+            const renderer=game.services.get('renderer');
+            const player=game.services.get('player');
+            return {pois:world.stats.pois,buildings:world.stats.buildings,playerReady:Boolean(player?.position),webgl:Boolean(renderer?.renderer?.getContext()),canvas:[renderer?.canvas?.width,renderer?.canvas?.height]};
+          });
+          if (!(state.pois>0 && state.buildings>0 && state.playerReady && state.webgl && state.canvas[0]>0 && state.canvas[1]>0)) throw new Error('Packaged game runtime checks failed: '+JSON.stringify(state));
+          await page.screenshot({path:'artifacts/galaxy-fire-1-cloudflare-mobile.png',fullPage:true});
+          console.log('PASS: Cloudflare root redirects to the real 3D game; mobile viewport runtime checks:',JSON.stringify(state));
+          await browser.close();
+          NODE
+      - name: Upload verified Cloudflare ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: GALAXY-FIRE-1-CLOUDFLARE
+          path: dist/GALAXY-FIRE-1-CLOUDFLARE.zip
+          if-no-files-found: error
+          retention-days: 30
+      - name: Upload mobile package screenshot
+        uses: actions/upload-artifact@v4
+        with:
+          name: GF1-CLOUDFLARE-MOBILE-SCREENSHOT
+          path: artifacts/galaxy-fire-1-cloudflare-mobile.png
+          if-no-files-found: error
+          retention-days: 7
