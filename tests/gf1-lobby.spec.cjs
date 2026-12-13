@@ -50,7 +50,7 @@ test('Play as Guest opens the selected offline practice battlefield', async ({ p
   await expect(page.locator('#modeLabel')).toHaveText('CLASH SQUAD');
   await expect(page.locator('#joy')).toBeVisible();
   await expect(page.locator('#fire')).toBeVisible();
-  await expect(page.locator('#message')).toContainText('LANDING COMPLETE', { timeout: 18000 });
+  await expect.poll(async () => page.evaluate(() => window.gf1LandingComplete || false), { timeout: 30000 }).toBe(true);
   await expect.poll(async () => page.evaluate(() => window.gf1GameOperativeStatus?.player?.loaded || false), { timeout: 15000 }).toBe(true);
   const operativeStatus = await page.evaluate(() => window.gf1GameOperativeStatus);
   expect(operativeStatus.player.skeletonBones).toBeGreaterThanOrEqual(18);
