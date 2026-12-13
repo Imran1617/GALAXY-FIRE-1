@@ -104,16 +104,44 @@ const modeKey = params.get("mode") || "battle_royale";
 const theme = themes[mapKey] || themes.lion_island;
 scene.background.setHex(theme.sky); scene.fog.color.setHex(theme.sky);
 const groundMat = new THREE.MeshStandardMaterial({color:theme.ground,roughness:1});
-const ground = new THREE.Mesh(new THREE.PlaneGeometry(180,180),groundMat);
+if(mapKey==="lion_island"){
+ const water=new THREE.Mesh(new THREE.PlaneGeometry(260,260),new THREE.MeshStandardMaterial({color:0x15566b,roughness:.22,metalness:.12}));
+ water.rotation.x=-Math.PI/2;water.position.y=-.22;scene.add(water);
+ const shore=new THREE.Mesh(new THREE.RingGeometry(76,79,96),new THREE.MeshStandardMaterial({color:0xb5a27c,roughness:1}));
+ shore.rotation.x=-Math.PI/2;shore.position.y=.012;scene.add(shore);
+}
+const groundGeometry=mapKey==="lion_island"?new THREE.CircleGeometry(76,96):new THREE.PlaneGeometry(180,180);
+const ground = new THREE.Mesh(groundGeometry,groundMat);
 ground.rotation.x=-Math.PI/2; ground.receiveShadow=true; scene.add(ground);
-const accentMat = new THREE.MeshStandardMaterial({color:theme.accent});
-for(let i=0;i<36;i++){
- const x=(Math.random()-.5)*100,z=(Math.random()-.5)*100;
- if(Math.hypot(x,z)<13) continue;
- const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.18,.28,2.2,7),new THREE.MeshStandardMaterial({color:0x604b36}));
- trunk.position.set(x,1.1,z); trunk.castShadow=true; scene.add(trunk);
- const crown=new THREE.Mesh(new THREE.ConeGeometry(1.35,3.2,7),accentMat);
- crown.position.set(x,3.4,z); crown.castShadow=true; scene.add(crown);
+
+// Local, self-hosted CC0 glTF map assets. The service worker caches these same-origin files.
+const mapAssetLoader=new GLTFLoader();
+const mapAssetGroup=new THREE.Group();scene.add(mapAssetGroup);
+const mapAssetStatus={map:mapKey,loaded:[],failed:[],instances:0,ready:false};
+window.gf1MapAssetStatus=mapAssetStatus;
+const mapAssetJobs=[];
+function queueMapAsset(id,placements){
+ const path=`./assets/map-assets/models/${id}/${id}_1k.gltf`;
+ const job=mapAssetLoader.loadAsync(path).then(gltf=>{
+  for(const placement of placements){
+   const model=gltf.scene.clone(true);
+   const bounds=new THREE.Box3().setFromObject(model);
+   const scale=placement.scale??1;
+   model.scale.setScalar(scale);
+   model.position.set(placement.x,(placement.y??0)-bounds.min.y*scale,placement.z);
+   model.rotation.y=placement.rotation??0;
+   model.traverse(node=>{
+    if(node.isMesh){node.castShadow=true;node.receiveShadow=true;node.frustumCulled=true;}
+   });
+   mapAssetGroup.add(model);
+   mapAssetStatus.instances++;
+  }
+  mapAssetStatus.loaded.push(id);
+ }).catch(error=>{
+  mapAssetStatus.failed.push({id,error:String(error)});
+  console.error("GALAXY FIRE 1 map asset failed:",id,error);
+ });
+ mapAssetJobs.push(job);
 }
 const buildingColliders=[];
 const buildingEntrances=[];
@@ -191,16 +219,9 @@ for(let x=-38;x<40;x+=8){
  const stripe=new THREE.Mesh(new THREE.PlaneGeometry(3,.13),stripeMat);
  stripe.rotation.x=-Math.PI/2;stripe.position.set(x,.045,4);scene.add(stripe);
 }
-// Small-scale environmental dressing: grass clumps, supply crates and broken barriers.
-const foliageMat=new THREE.MeshStandardMaterial({color:mapKey==="sunfall"?0x9b7845:mapKey==="shadowland"?0x333c39:0x3e7046,roughness:1});
+// Map dressing uses the downloaded CC0 PBR models rather than placeholder dodecahedrons.
 const crateMat=new THREE.MeshStandardMaterial({color:mapKey==="sunfall"?0x80613d:0x5d624f,roughness:.9});
 const metalMat=new THREE.MeshStandardMaterial({color:0x46545b,metalness:.55,roughness:.55});
-for(let i=0;i<54;i++){
- const x=(Math.random()-.5)*94,z=(Math.random()-.5)*94;
- if(Math.hypot(x,z)<12)continue;
- const bush=new THREE.Mesh(new THREE.DodecahedronGeometry(.35+Math.random()*.42,0),foliageMat);
- bush.position.set(x,.28,z);bush.scale.y=.55+Math.random()*.6;bush.castShadow=true;scene.add(bush);
-}
 for(const [x,z] of [[-9,-7],[10,-12],[-21,12],[22,12],[-34,5],[34,-5]]){
  const crate=new THREE.Group();
  const box=new THREE.Mesh(new THREE.BoxGeometry(1.15,1.05,1.05),crateMat);
@@ -248,6 +269,44 @@ if(mapKey==="lion_island"){
  arenaBox(-27,.55,-28,9,1.1,2.6,0x30333d);
 }
 
+// Load only the PBR models used by the selected map; placements stay outside the central spawn lanes.
+const islandShrubs=[
+ {x:-38,z:-24,scale:1.15},{x:-35,z:15,scale:1.1},{x:-23,z:37,scale:1.2},
+ {x:20,z:37,scale:1.1},{x:38,z:18,scale:1.15},{x:37,z:-23,scale:1.1}
+];
+const desertShrubs=[
+ {x:-38,z:-20,scale:1.05},{x:-28,z:35,scale:1.1},{x:37,z:26,scale:1.05},
+ {x:39,z:-25,scale:1.1}
+];
+const cityShrubs=[
+ {x:-38,z:-24,scale:.9},{x:-36,z:26,scale:.9},{x:38,z:28,scale:.9},{x:38,z:-25,scale:.9}
+];
+if(mapKey==="lion_island"){
+ queueMapAsset("modular_fort_01",[{x:31,z:-31,scale:1.0,rotation:-.25}]);
+ queueMapAsset("modular_wooden_pier",[{x:-32,z:-31,scale:1.0,rotation:Math.PI/2}]);
+ queueMapAsset("shrub_02",islandShrubs);
+}else if(mapKey==="sunfall"){
+ queueMapAsset("quiver_tree_02",[
+  {x:-34,z:-29,scale:1.9},{x:-31,z:28,scale:1.8},{x:34,z:30,scale:1.9},
+  {x:38,z:-25,scale:1.8},{x:-40,z:10,scale:1.8},{x:10,z:42,scale:1.8}
+ ]);
+ queueMapAsset("namaqualand_boulder_02",[
+  {x:-36,z:-8,scale:1.25},{x:-22,z:35,scale:1.1},{x:32,z:18,scale:1.25},
+  {x:39,z:-6,scale:1.1},{x:12,z:-39,scale:1.2}
+ ]);
+ queueMapAsset("shrub_02",desertShrubs);
+}else{
+ queueMapAsset("modular_urban_apartments_facade",[
+  {x:30,z:-33,scale:.34,rotation:0},{x:-34,z:30,scale:.34,rotation:Math.PI}
+ ]);
+ queueMapAsset("shrub_02",cityShrubs);
+}
+Promise.all(mapAssetJobs).then(()=>{
+ mapAssetStatus.loaded.sort();
+ mapAssetStatus.ready=true;
+ window.dispatchEvent(new CustomEvent("gf1-map-assets-ready",{detail:{...mapAssetStatus}}));
+});
+
 const coverMat=new THREE.MeshStandardMaterial({color:0x596b6e});
 for(let i=0;i<12;i++){
  const box=new THREE.Mesh(new THREE.BoxGeometry(2.6,1.3,1.6),coverMat);
@@ -265,16 +324,7 @@ const impactFlash=new THREE.Mesh(new THREE.SphereGeometry(.16,8,8),new THREE.Mes
 impactFlash.visible=false;scene.add(impactFlash);
 let reloadProgress=0,reloadDuration=0;
 // Low rocks and broken concrete give each arena cover silhouettes.
-const rockMat=new THREE.MeshStandardMaterial({color:mapKey==="sunfall"?0x80694d:0x515b59,roughness:1});
-for(let i=0;i<22;i++){
- const x=(Math.random()-.5)*86,z=(Math.random()-.5)*86;
- if(Math.hypot(x,z)<10)continue;
- const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(.7+Math.random()*1.1,0),rockMat);
- rock.position.set(x,.45+Math.random()*.35,z);
- rock.scale.y=.55+Math.random()*.55;
- rock.rotation.set(Math.random(),Math.random()*3,Math.random());
- rock.castShadow=true;rock.receiveShadow=true;scene.add(rock);
-}
+// Low-poly placeholder rocks removed; map-specific photogrammetry assets are placed below.
 
 player.position.set(0,0,0);
 
