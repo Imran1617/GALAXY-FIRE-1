@@ -346,6 +346,7 @@ const canopy=new THREE.Mesh(new THREE.SphereGeometry(4.8,24,12,0,Math.PI*2,0,Mat
 const canopyBand=new THREE.Mesh(new THREE.TorusGeometry(4.78,.09,6,32),new THREE.MeshStandardMaterial({color:0x243a49,roughness:.8}));canopyBand.rotation.x=Math.PI/2;canopyBand.position.y=8.3;parachute.add(canopyBand);
 const suspensionMat=new THREE.LineBasicMaterial({color:0xf1e7c9,transparent:true,opacity:.9});
 for(let n=0;n<12;n++){const angle=n/12*Math.PI*2,x=Math.cos(angle)*4.65,z=Math.sin(angle)*4.65;const cord=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(x,8.3,z),new THREE.Vector3(0,2.55,0)]),suspensionMat);parachute.add(cord);}
+window.gf1LandingComplete=false;
 const insertion={active:true,elapsed:0,descentStarted:false,descentElapsed:0,duration:7.1,landed:false};
 player.position.set(0,31,0);
 function updateInsertion(dt){
@@ -355,7 +356,7 @@ function updateInsertion(dt){
  if(insertion.descentStarted){
   insertion.descentElapsed+=dt;const t=THREE.MathUtils.clamp(insertion.descentElapsed/insertion.duration,0,1),eased=1-Math.pow(1-t,1.18);
   player.position.y=31*(1-eased);player.position.x=Math.sin(insertion.descentElapsed*.72)*.65;player.position.z=Math.cos(insertion.descentElapsed*.55)*.45;parachute.rotation.z=Math.sin(insertion.elapsed*1.6)*.035;
-  if(t>=1&&!insertion.landed){insertion.landed=true;insertion.active=false;player.position.y=0;parachute.visible=false;const message=$("#message");if(message)message.textContent="LANDING COMPLETE — OPERATIVE DEPLOYED";if(!audioState.muted&&!battleVoiceState.landingPlayed){battleVoiceState.landingPlayed=true;speakBattleEntry();}}
+  if(t>=1&&!insertion.landed){insertion.landed=true;window.gf1LandingComplete=true;insertion.active=false;player.position.y=0;parachute.visible=false;const message=$("#message");if(message)message.textContent="LANDING COMPLETE — OPERATIVE DEPLOYED";if(!audioState.muted&&!battleVoiceState.landingPlayed){battleVoiceState.landingPlayed=true;speakBattleEntry();}}
  }
 }
 
