@@ -46,6 +46,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: GF1-REAL-GAME-BROWSER-SCREENSHOT
-          path: artifacts/galaxy-fire-1-guest-practice.png
+          path: artifacts/*.png
           if-no-files-found: warn
           retention-days: 7
