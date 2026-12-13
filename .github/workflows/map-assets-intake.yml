@@ -1,0 +1,19 @@
+name: GF1 map asset intake
+on:
+  push:
+    branches: [gf1/step-02-map-assets]
+    paths:
+      - "assets/gf1-map-assets.json"
+      - ".github/workflows/map-assets-intake.yml"
+permissions:
+  contents: read
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Check free CC0 asset plan at 1K
+        run: npx --yes polyhaven-fetch@0.1.0 --from assets/gf1-map-assets.json --out /tmp/gf1-map-assets --res 1k --dry-run --json
