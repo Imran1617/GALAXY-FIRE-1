@@ -1,4 +1,4 @@
-const CACHE_NAME = "galaxy-fire-shell-v6";
+const CACHE_NAME = "galaxy-fire-shell-v7";
 const APP_SHELL = [
   "./",
   "./index.html",
