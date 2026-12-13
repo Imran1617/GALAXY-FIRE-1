@@ -6,5 +6,12 @@
     "namaqualand_boulder_02",
     "modular_urban_apartments_facade",
     "shrub_02"
+  ],
+  "textures": [
+    "forest_ground_05",
+    "coast_sand_01",
+    "dry_ground_01",
+    "concrete_floor_worn_02",
+    "asphalt_03"
   ]
 }
