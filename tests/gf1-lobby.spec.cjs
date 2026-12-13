@@ -36,10 +36,16 @@ test('Play as Guest opens the selected offline practice battlefield', async ({ p
   await page.goto('http://127.0.0.1:4173/index.html', { waitUntil: 'domcontentloaded' });
   await page.locator('[data-mode="clash_squad"]').click();
   await page.locator('[data-map="shadowland"]').click();
+  const runtimeErrors = [];
+  const failedRequests = [];
+  page.on('pageerror', error => runtimeErrors.push(error.message));
+  page.on('requestfailed', request => failedRequests.push(request.url() + ' :: ' + request.failure()?.errorText));
   await page.locator('#playBtn').click();
   await expect(page).toHaveURL(/practice\.html\?map=shadowland&mode=clash_squad/, { timeout: 12000 });
   await expect(page.locator('#game')).toBeVisible();
   await expect(page.locator('#onlineStatus')).toContainText('GUEST PRACTICE');
+  await page.waitForTimeout(1200);
+  if (runtimeErrors.length || failedRequests.length) throw new Error('Practice runtime errors: ' + runtimeErrors.join(' | ') + ' ; failed requests: ' + failedRequests.join(' | '));
   await expect(page.locator('#mapLabel')).toHaveText('SHADOWLAND');
   await expect(page.locator('#modeLabel')).toHaveText('CLASH SQUAD');
   await expect(page.locator('#joy')).toBeVisible();
