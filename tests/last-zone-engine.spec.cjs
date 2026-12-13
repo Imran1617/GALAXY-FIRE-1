@@ -12,13 +12,21 @@ test('GALAXY FIRE 1 branded game engine boots', async ({ page }) => {
   expect(html).toContain('<h1 class="boot__title">GALAXY');
   expect(html).toContain('DEVELOPED BY SHAHZAIB MALIK');
 
+  const browserErrors = [];
+  page.on('pageerror', (error) => browserErrors.push(error.message));
   await page.setViewportSize({ width: 412, height: 915 });
   await page.goto(url, { waitUntil: 'domcontentloaded' });
   await expect(page).toHaveTitle(/GALAXY FIRE 1/);
   await expect(page.locator('#game-canvas')).toBeVisible();
   await expect(page.locator('link[rel="stylesheet"][href="./src/styles/main.css"]')).toHaveCount(1);
 
-  await page.waitForFunction(() => Boolean(window.LAST_ZONE?.game), null, { timeout: 45000 });
+  await page.waitForFunction(
+    () => Boolean(window.LAST_ZONE?.game) || Boolean(document.querySelector('.fatal')),
+    null,
+    { timeout: 45000 },
+  );
+  const fatalText = await page.locator('.fatal').textContent().catch(() => null);
+  expect(fatalText, `Game boot failed. Browser errors: ${browserErrors.join(' | ')}`).toBeNull();
   await page.waitForFunction(
     () => window.LAST_ZONE?.game?.services.get('characterView')?.loadedModel === true,
     null,
