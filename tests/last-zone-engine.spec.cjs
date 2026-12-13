@@ -1,14 +1,15 @@
 const { test, expect } = require('@playwright/test');
 
-test('LAST ZONE battle engine boots inside the GALAXY FIRE 1 project', async ({ page }) => {
+test('GALAXY FIRE 1 branded game engine boots', async ({ page }) => {
   test.setTimeout(90000);
   await page.setViewportSize({ width: 412, height: 915 });
   await page.goto('http://127.0.0.1:4173/last-zone/index.html', { waitUntil: 'domcontentloaded' });
-  await expect(page).toHaveTitle(/LAST ZONE/);
+  await expect(page).toHaveTitle(/GALAXY FIRE 1/);
   await expect(page.locator('#game-canvas')).toBeVisible();
   await expect(page.locator('link[rel="stylesheet"][href="./src/styles/main.css"]')).toHaveCount(1);
-  await expect(page.locator('#gf1-return')).toHaveAttribute('href', '../index.html');
   await page.waitForFunction(() => Boolean(window.LAST_ZONE?.game), null, { timeout: 45000 });
+  await expect(page.getByRole('heading', { name: 'GALAXY FIRE 1' })).toBeVisible();
+  await expect(page.getByText('DEVELOPED BY SHAHZAIB MALIK')).toBeVisible();
   await page.getByRole('button', { name: 'Enter Island' }).click();
   await expect(page.locator('.overlay')).toHaveClass(/overlay--hidden/);
   await page.waitForTimeout(1200); // allow the first live world frames to render
