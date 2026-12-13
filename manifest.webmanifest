@@ -9,9 +9,9 @@
   "theme_color": "#090d18",
   "icons": [
     {
-      "src": "./icons/gf1.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
+      "src": "./assets/galaxy-fire-1-logo.webp",
+      "sizes": "256x256",
+      "type": "image/webp",
       "purpose": "any maskable"
     }
   ]
