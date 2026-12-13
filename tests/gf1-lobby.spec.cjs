@@ -48,6 +48,7 @@ test('Play as Guest opens the selected offline practice battlefield', async ({ p
   if (runtimeErrors.length || failedRequests.length) throw new Error('Practice runtime errors: ' + runtimeErrors.join(' | ') + ' ; failed requests: ' + failedRequests.join(' | '));
   await expect(page.locator('#mapLabel')).toHaveText('SHADOWLAND');
   await expect(page.locator('#modeLabel')).toHaveText('CLASH SQUAD');
+  await expect.poll(async () => page.evaluate(() => window.gf1RenderProfile?.lowPowerDevice ?? null)).toBe(true);
   await expect(page.locator('#joy')).toBeVisible();
   await expect(page.locator('#fire')).toBeVisible();
   try {
