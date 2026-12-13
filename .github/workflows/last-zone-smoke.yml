@@ -35,7 +35,7 @@ jobs:
           done
           cat /tmp/gf1-server.log
           exit 1
-      - name: Boot and inspect GALAXY FIRE 1 engine
+      - name: Boot and inspect GALAXY FIRE 1 engine (retry)
         run: |
           mkdir -p artifacts
           npx playwright test tests/last-zone-engine.spec.cjs --reporter=line
