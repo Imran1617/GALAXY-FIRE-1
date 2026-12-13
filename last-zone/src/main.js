@@ -10,11 +10,11 @@ import { installNativeAppHandlers } from './platform/nativeApp.js';
 const bootStatus = document.getElementById('boot-status');
 
 function fatal(error) {
-  console.error('[last-zone] fatal error', error);
+  console.error('[galaxy-fire-1] fatal error', error);
   const target = document.getElementById('boot') ?? document.body;
   target.innerHTML = `
     <div class="fatal">
-      <h1>LAST ZONE failed to start</h1>
+      <h1>GALAXY FIRE 1 failed to start</h1>
       <p>${String(error?.message ?? error)}</p>
       <p>Check the browser console for the full stack trace. WebGL 2 is required.</p>
     </div>`;
