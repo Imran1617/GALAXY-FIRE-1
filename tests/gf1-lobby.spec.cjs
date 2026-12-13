@@ -72,3 +72,23 @@ test('Play as Guest opens the selected offline practice battlefield', async ({ p
   expect(stickAfter).not.toBe(stickBefore);
   await page.mouse.up();
 });
+
+
+test('Lion Island, Sunfall and Shadowland load their CC0 3D map assets', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const expected = {
+    lion_island: ['modular_fort_01', 'modular_wooden_pier', 'shrub_02'],
+    sunfall: ['namaqualand_boulder_02', 'quiver_tree_02', 'shrub_02'],
+    shadowland: ['modular_urban_apartments_facade', 'shrub_02']
+  };
+  for (const map of Object.keys(expected)) {
+    await page.goto(`http://127.0.0.1:4173/practice.html?map=${map}&mode=battle_royale`, { waitUntil: 'domcontentloaded' });
+    await expect.poll(async () => page.evaluate(() => window.gf1MapAssetStatus?.ready || false), { timeout: 25000 }).toBe(true);
+    const status = await page.evaluate(() => window.gf1MapAssetStatus);
+    expect(status.map).toBe(map);
+    expect(status.failed).toEqual([]);
+    expect(status.loaded).toEqual(expected[map].slice().sort());
+    expect(status.instances).toBeGreaterThan(0);
+    await page.screenshot({ path: `artifacts/galaxy-fire-1-${map}.png`, fullPage: true });
+  }
+});
