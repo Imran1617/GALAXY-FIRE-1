@@ -3,9 +3,29 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clamp, damp, dampAngle } from '../utils/math.js';
 
 const OPERATIVE_MODEL_URL = new URL(
-  '../../../assets/galaxy_fire_operative_rigged_001.glb',
+  '../../../assets/gf1_open_face_soldier.glb',
   import.meta.url,
 ).href;
+
+const BONE_ALIASES = {
+  Hips: ['GF1_Root', 'GF1_Pelvis'],
+  Spine: ['GF1_Spine'],
+  Spine2: ['GF1_Chest'],
+  Neck: ['GF1_Neck'],
+  Head: ['GF1_Head'],
+  LeftShoulder: ['GF1_Shoulder_L'],
+  LeftForeArm: ['GF1_Elbow_L'],
+  LeftHand: ['GF1_Wrist_L'],
+  RightShoulder: ['GF1_Shoulder_R'],
+  RightForeArm: ['GF1_Elbow_R'],
+  RightHand: ['GF1_Wrist_R'],
+  LeftUpLeg: ['GF1_Hip_L'],
+  LeftLeg: ['GF1_Knee_L'],
+  LeftFoot: ['GF1_Ankle_L'],
+  RightUpLeg: ['GF1_Hip_R'],
+  RightLeg: ['GF1_Knee_R'],
+  RightFoot: ['GF1_Ankle_R'],
+};
 
 const REQUIRED_BONES = [
   'GF1_Root',
@@ -64,7 +84,7 @@ export class CharacterView {
     try {
       gltf = await loader.loadAsync(OPERATIVE_MODEL_URL);
     } catch (error) {
-      throw new Error(`GALAXY FIRE 1 operative GLB failed to load: ${error?.message ?? error}`);
+      throw new Error(`GALAXY FIRE 1 open-face soldier GLB failed to load: ${error?.message ?? error}`);
     }
 
     if (!gltf.scene || !gltf.animations?.length) {
@@ -93,7 +113,10 @@ export class CharacterView {
     );
 
     gltf.scene.traverse((object) => {
-      if (object.isBone && object.name) this.bones.set(object.name, object);
+      if (object.isBone && object.name) {
+        const aliases = BONE_ALIASES[object.name] ?? [object.name];
+        for (const alias of aliases) this.bones.set(alias, object);
+      }
       if (!object.isMesh) return;
       object.castShadow = true;
       object.receiveShadow = true;
@@ -149,9 +172,9 @@ export class CharacterView {
       this.actions.set(clip.name, action);
     }
 
-    this.idleAction = this._findAction('GF1_Idle_Breathing', /idle/i);
-    this.runAction = this._findAction('GF1_Run', /run|walk/i);
-    this.aimAction = this._findAction('GF1_Aim', /aim/i);
+    this.idleAction = this._findAction('Idle', /(^| )idle$/i);
+    this.runAction = this._findAction('Run', /(^| )run$/i);
+    this.aimAction = this._findAction('Rifle aim idle', /Rifle.*aim/i);
     if (!this.idleAction || !this.runAction || !this.aimAction) {
       throw new Error('GALAXY FIRE 1 operative GLB must include Idle, Run and Aim animations');
     }
