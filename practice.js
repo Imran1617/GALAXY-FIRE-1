@@ -271,33 +271,33 @@ if(mapKey==="lion_island"){
 
 // Load only the PBR models used by the selected map; placements stay outside the central spawn lanes.
 const islandShrubs=[
- {x:-23,z:-18,scale:1.15},{x:-22,z:12,scale:1.1},{x:-17,z:-31,scale:1.2},
- {x:20,z:-28,scale:1.1},{x:23,z:15,scale:1.15},{x:27,z:-8,scale:1.1}
+ {x:-9,z:-14,scale:1.15},{x:-12,z:12,scale:1.1},{x:-7,z:-32,scale:1.2},
+ {x:10,z:-30,scale:1.1},{x:13,z:15,scale:1.15},{x:15,z:-8,scale:1.1}
 ];
 const desertShrubs=[
- {x:-23,z:-18,scale:1.05},{x:-22,z:25,scale:1.1},{x:24,z:22,scale:1.05},
- {x:25,z:-24,scale:1.1}
+ {x:-10,z:-14,scale:1.05},{x:-12,z:25,scale:1.1},{x:12,z:22,scale:1.05},
+ {x:13,z:-25,scale:1.1}
 ];
 const cityShrubs=[
- {x:-24,z:-18,scale:.9},{x:-23,z:24,scale:.9},{x:24,z:24,scale:.9},{x:24,z:-18,scale:.9}
+ {x:-10,z:-14,scale:.9},{x:-12,z:24,scale:.9},{x:12,z:24,scale:.9},{x:13,z:-18,scale:.9}
 ];
 if(mapKey==="lion_island"){
- queueMapAsset("modular_fort_01",[{x:17,z:-19,scale:1.0,rotation:-.25}]);
- queueMapAsset("modular_wooden_pier",[{x:-17,z:-19,scale:1.2,rotation:Math.PI/2}]);
+ queueMapAsset("modular_fort_01",[{x:0,z:-27,scale:1.0,rotation:-.25}]);
+ queueMapAsset("modular_wooden_pier",[{x:-10,z:-24,scale:1.2,rotation:Math.PI/2}]);
  queueMapAsset("shrub_02",islandShrubs);
 }else if(mapKey==="sunfall"){
  queueMapAsset("quiver_tree_02",[
-  {x:-18,z:-18,scale:1.9},{x:-22,z:20,scale:1.8},{x:19,z:22,scale:1.9},
-  {x:22,z:-19,scale:1.8},{x:-25,z:5,scale:1.8},{x:8,z:28,scale:1.8}
+  {x:-7,z:-18,scale:1.9},{x:-13,z:20,scale:1.8},{x:13,z:22,scale:1.9},
+  {x:7,z:-22,scale:1.8},{x:-16,z:5,scale:1.8},{x:4,z:28,scale:1.8}
  ]);
  queueMapAsset("namaqualand_boulder_02",[
-  {x:-18,z:-7,scale:1.25},{x:-14,z:27,scale:1.1},{x:16,z:14,scale:1.25},
-  {x:23,z:-5,scale:1.1},{x:10,z:-28,scale:1.2}
+  {x:-9,z:-7,scale:1.25},{x:-14,z:27,scale:1.1},{x:10,z:14,scale:1.25},
+  {x:13,z:-5,scale:1.1},{x:4,z:-28,scale:1.2}
  ]);
  queueMapAsset("shrub_02",desertShrubs);
 }else{
  queueMapAsset("modular_urban_apartments_facade",[
-  {x:18,z:-22,scale:.34,rotation:0},{x:-20,z:-22,scale:.34,rotation:Math.PI}
+  {x:0,z:-29,scale:.34,rotation:0},{x:-7,z:-28,scale:.28,rotation:Math.PI}
  ]);
  queueMapAsset("shrub_02",cityShrubs);
 }
