@@ -126,9 +126,10 @@ function queueMapAsset(id,placements){
   for(const placement of placements){
    const model=gltf.scene.clone(true);
    const bounds=new THREE.Box3().setFromObject(model);
+   const center=bounds.getCenter(new THREE.Vector3());
    const scale=placement.scale??1;
    model.scale.setScalar(scale);
-   model.position.set(placement.x,(placement.y??0)-bounds.min.y*scale,placement.z);
+   model.position.set(placement.x-center.x*scale,(placement.y??0)-bounds.min.y*scale,placement.z-center.z*scale);
    model.rotation.y=placement.rotation??0;
    model.traverse(node=>{
     if(node.isMesh){node.castShadow=true;node.receiveShadow=true;node.frustumCulled=true;}
@@ -271,33 +272,29 @@ if(mapKey==="lion_island"){
 
 // Load only the PBR models used by the selected map; placements stay outside the central spawn lanes.
 const islandShrubs=[
- {x:-9,z:-14,scale:1.15},{x:-12,z:12,scale:1.1},{x:-7,z:-32,scale:1.2},
- {x:10,z:-30,scale:1.1},{x:13,z:15,scale:1.15},{x:15,z:-8,scale:1.1}
+ {x:-9,z:-14,scale:1.15},{x:-12,z:12,scale:1.1},{x:10,z:-30,scale:1.1},{x:13,z:15,scale:1.15}
 ];
 const desertShrubs=[
- {x:-10,z:-14,scale:1.05},{x:-12,z:25,scale:1.1},{x:12,z:22,scale:1.05},
- {x:13,z:-25,scale:1.1}
+ {x:-10,z:-14,scale:1.05},{x:-12,z:25,scale:1.1},{x:12,z:22,scale:1.05}
 ];
 const cityShrubs=[
- {x:-10,z:-14,scale:.9},{x:-12,z:24,scale:.9},{x:12,z:24,scale:.9},{x:13,z:-18,scale:.9}
+ {x:-10,z:-14,scale:.9},{x:12,z:24,scale:.9}
 ];
 if(mapKey==="lion_island"){
- queueMapAsset("modular_fort_01",[{x:0,z:-27,scale:1.0,rotation:-.25}]);
- queueMapAsset("modular_wooden_pier",[{x:-10,z:-24,scale:1.2,rotation:Math.PI/2}]);
+ queueMapAsset("modular_fort_01",[{x:0,z:-21,scale:1.0,rotation:-.25}]);
+ queueMapAsset("modular_wooden_pier",[{x:-10,z:-19,scale:1.2,rotation:Math.PI/2}]);
  queueMapAsset("shrub_02",islandShrubs);
 }else if(mapKey==="sunfall"){
  queueMapAsset("quiver_tree_02",[
-  {x:-7,z:-18,scale:1.9},{x:-13,z:20,scale:1.8},{x:13,z:22,scale:1.9},
-  {x:7,z:-22,scale:1.8},{x:-16,z:5,scale:1.8},{x:4,z:28,scale:1.8}
+  {x:-7,z:-18,scale:1.9},{x:13,z:22,scale:1.9},{x:7,z:-22,scale:1.8}
  ]);
  queueMapAsset("namaqualand_boulder_02",[
-  {x:-9,z:-7,scale:1.25},{x:-14,z:27,scale:1.1},{x:10,z:14,scale:1.25},
-  {x:13,z:-5,scale:1.1},{x:4,z:-28,scale:1.2}
+  {x:-9,z:-7,scale:1.25},{x:10,z:14,scale:1.25},{x:4,z:-28,scale:1.2}
  ]);
  queueMapAsset("shrub_02",desertShrubs);
 }else{
  queueMapAsset("modular_urban_apartments_facade",[
-  {x:0,z:-29,scale:.34,rotation:0},{x:-7,z:-28,scale:.28,rotation:Math.PI}
+  {x:0,z:-23,scale:.34,rotation:0}
  ]);
  queueMapAsset("shrub_02",cityShrubs);
 }
