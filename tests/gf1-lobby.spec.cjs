@@ -60,6 +60,8 @@ test('Play as Guest opens the selected offline practice battlefield', async ({ p
   await expect.poll(async () => page.evaluate(() => window.gf1GameOperativeStatus?.player?.loaded || false), { timeout: 15000 }).toBe(true);
   const operativeStatus = await page.evaluate(() => window.gf1GameOperativeStatus);
   expect(operativeStatus.player.skeletonBones).toBeGreaterThanOrEqual(18);
+  expect(operativeStatus.player.faceVisible).toBe(true);
+  expect(operativeStatus.player.headgearHidden).toBeGreaterThan(0);
   expect(operativeStatus.player.animations).toEqual(expect.arrayContaining(['GF1_Idle_Breathing', 'GF1_Run', 'GF1_Aim']));
   await expect.poll(async () => page.evaluate(() => Object.keys(window.gf1GameOperativeStatus || {}).filter(key => key.startsWith('practice_enemy_')).length), { timeout: 15000 }).toBe(4);
   await page.waitForTimeout(700);
@@ -85,7 +87,7 @@ test('Lion Island, Sunfall and Shadowland load their CC0 3D map assets', async (
   const expected = {
     lion_island: ['modular_fort_01', 'modular_wooden_pier', 'shrub_02'],
     sunfall: ['namaqualand_boulder_02', 'quiver_tree_02', 'shrub_02'],
-    shadowland: ['modular_urban_apartments_facade', 'shrub_02']
+    shadowland: ['modular_fort_01', 'modular_urban_apartments_facade', 'shrub_02']
   };
   const expectedTextures = {
     lion_island: ['asphalt_03', 'coast_sand_01', 'forest_ground_05'],
