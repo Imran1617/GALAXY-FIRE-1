@@ -9,14 +9,13 @@
     <meta name="theme-color" content="#0b1013" />
     <meta
       name="description"
-      content="LAST ZONE - a single-player 3D battle royale built with Three.js."
+      content="GALAXY FIRE 1 - Battle Royale."
     />
-    <title>LAST ZONE</title>
-    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <title>GALAXY FIRE 1</title>
+    <link rel="icon" href="../icons/gf1.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="./src/styles/main.css" />
   <style>
-#gf1-return{position:fixed;z-index:1000;top:12px;left:12px;padding:9px 13px;border:1px solid #57e6f4;border-radius:4px;background:rgba(5,15,24,.88);color:#eafaff;font:700 13px system-ui;letter-spacing:1px;text-decoration:none;backdrop-filter:blur(8px)}
-#gf1-return:focus-visible{outline:2px solid #f5c76a;outline-offset:3px}
+.boot__brand{display:flex;align-items:center;justify-content:center;gap:14px;margin-bottom:14px}.boot__brand img{width:58px;height:58px;object-fit:contain}.boot__credit{margin:24px 0 0;color:#93aab6;font:700 .65rem system-ui;letter-spacing:.16em;text-transform:uppercase}
 </style></head>
   <body>
     <!-- The single WebGL surface for the game. Owned by render/RendererSystem. -->
@@ -24,13 +23,13 @@
 
     <!-- All runtime UI (HUD, menus, touch controls) is mounted here by ui/ modules. -->
     <div id="ui-root"></div>
-    <a id="gf1-return" href="../index.html">← GALAXY FIRE 1 LOBBY</a>
 
     <!-- Shown until the first frame is rendered, then removed by ui/LoadingScreen.js -->
     <div id="boot" class="boot">
       <div class="boot__inner">
-        <h1 class="boot__title">LAST<span>ZONE</span></h1>
-        <p class="boot__tagline">Single-player battle royale &middot; foundation build</p>
+        <div class="boot__brand"><img src="../icons/gf1.svg" alt="Galaxy Fire 1 emblem" /><h1 class="boot__title">GALAXY <span>FIRE 1</span></h1></div>
+        <p class="boot__tagline">BATTLE ROYALE</p>
+        <p class="boot__credit">DEVELOPED BY SHAHZAIB MALIK</p>
         <p class="boot__status" id="boot-status">Starting engine&hellip;</p>
       </div>
     </div>
@@ -38,7 +37,7 @@
     <noscript>
       <div class="fatal">
         <h1>JavaScript required</h1>
-        <p>LAST ZONE is a WebGL game and needs JavaScript enabled to run.</p>
+        <p>GALAXY FIRE 1 is a WebGL game and needs JavaScript enabled to run.</p>
       </div>
     </noscript>
 
