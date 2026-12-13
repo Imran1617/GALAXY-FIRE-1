@@ -50,7 +50,12 @@ test('Play as Guest opens the selected offline practice battlefield', async ({ p
   await expect(page.locator('#modeLabel')).toHaveText('CLASH SQUAD');
   await expect(page.locator('#joy')).toBeVisible();
   await expect(page.locator('#fire')).toBeVisible();
-  await expect.poll(async () => page.evaluate(() => window.gf1LandingComplete || false), { timeout: 30000 }).toBe(true);
+  try {
+    await expect.poll(async () => page.evaluate(() => window.gf1LandingComplete || false), { timeout: 18000 }).toBe(true);
+  } catch (error) {
+    const timing = await page.evaluate(() => ({ landed: window.gf1LandingComplete, elapsed: window.gf1LandingElapsed, descent: window.gf1DescentElapsed, started: window.gf1LandingStarted }));
+    throw new Error('Landing sequence diagnostic: ' + JSON.stringify(timing) + ' ; ' + error.message);
+  }
   await expect.poll(async () => page.evaluate(() => window.gf1GameOperativeStatus?.player?.loaded || false), { timeout: 15000 }).toBe(true);
   const operativeStatus = await page.evaluate(() => window.gf1GameOperativeStatus);
   expect(operativeStatus.player.skeletonBones).toBeGreaterThanOrEqual(18);
