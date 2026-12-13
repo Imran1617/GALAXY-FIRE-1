@@ -35,7 +35,11 @@ function attachOperativeVisual(root, role) {
   model.position.set(-center.x * scale, -bounds.min.y * scale, -center.z * scale);
   // The in-game camera and weapon direction use -Z as forward.
   model.rotation.y = Math.PI;
+  let hiddenHeadgear=0;
   model.traverse((node) => {
+   if (/^(Helmet_shell|Helmet_brow|Visor|Visor_glint|Respirator|Helmet_ear_-?1|Unit_beacon)$/i.test(node.name)) {
+    node.visible=false;hiddenHeadgear++;
+   }
    if (node.isMesh) {
     node.castShadow = !lowPowerDevice;
     node.receiveShadow = !lowPowerDevice;
@@ -59,7 +63,9 @@ function attachOperativeVisual(root, role) {
   window.gf1GameOperativeStatus[role] = {
    loaded: true,
    animations: Object.keys(actions),
-   skeletonBones: model.getObjectByProperty("type", "SkinnedMesh")?.skeleton?.bones?.length || 0
+   skeletonBones: model.getObjectByProperty("type", "SkinnedMesh")?.skeleton?.bones?.length || 0,
+   faceVisible: Boolean(model.getObjectByName("Head")?.visible),
+   headgearHidden: hiddenHeadgear
   };
   window.dispatchEvent(new CustomEvent("gf1-game-operative-loaded", { detail: { role, ...window.gf1GameOperativeStatus[role] } }));
  });
@@ -312,21 +318,22 @@ const cityShrubs=[
  {x:-10,z:-14,scale:.9},{x:12,z:24,scale:.9}
 ];
 if(mapKey==="lion_island"){
- queueMapAsset("modular_fort_01",[{x:0,z:-21,scale:.35,rotation:-.25}]);
+ queueMapAsset("modular_fort_01",[{x:0,z:-21,scale:.25,rotation:-.25}]);
  queueMapAsset("modular_wooden_pier",[{x:-9,z:-18,scale:.8,rotation:Math.PI/2}]);
  queueMapAsset("shrub_02",islandShrubs);
 }else if(mapKey==="sunfall"){
  queueMapAsset("quiver_tree_02",[
-  {x:-5,z:-15,scale:2.4},{x:13,z:22,scale:2.1},{x:7,z:-18,scale:2.2}
+  {x:4,z:-10,scale:3.1},{x:13,z:22,scale:2.2},{x:-13,z:-24,scale:2.4}
  ]);
  queueMapAsset("namaqualand_boulder_02",[
-  {x:-8,z:-7,scale:1.4},{x:10,z:14,scale:1.35},{x:4,z:-24,scale:1.35}
+  {x:-6,z:-10,scale:1.8},{x:10,z:14,scale:1.5},{x:4,z:-24,scale:1.4}
  ]);
  queueMapAsset("shrub_02",desertShrubs);
 }else{
  queueMapAsset("modular_urban_apartments_facade",[
-  {x:0,z:-19,scale:.72,rotation:Math.PI/2}
+  {x:0,z:-16,scale:.62,rotation:0}
  ]);
+ queueMapAsset("modular_fort_01",[{x:0,z:-39,scale:.24,rotation:Math.PI/2}]);
  queueMapAsset("shrub_02",cityShrubs);
 }
 Promise.all([...mapAssetJobs,...mapTextureJobs]).then(()=>{
@@ -1124,8 +1131,8 @@ function animate(){
   player.position.y+(crouching?1.35:1.7),
   player.position.z-Math.cos(yaw)*forwardDistance
  );
- const distance=aiming?7:10;
- const offset=new THREE.Vector3(-Math.sin(yaw)*distance,aiming?2.5:3.2+pitch*1.5,Math.cos(yaw)*distance);
+ const distance=aiming?7:14;
+ const offset=new THREE.Vector3(-Math.sin(yaw)*distance,aiming?2.5:4.2+pitch*1.5,Math.cos(yaw)*distance);
  camera.position.lerp(target.clone().add(offset),.12);camera.lookAt(target);
  renderer.render(scene,camera);
 }
