@@ -2,7 +2,7 @@ name: Browser smoke tests
 
 on:
   push:
-    branches: [main]
+    branches: [main, gf1/step-01-real-operative-gameplay]
     paths:
       - 'index.html'
       - 'practice.html'

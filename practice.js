@@ -1,4 +1,6 @@
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.161.0/build/three.module.js";
+import { GLTFLoader } from "https://cdn.jsdelivr.net/npm/three@0.161.0/examples/jsm/loaders/GLTFLoader.js";
+import { clone as cloneSkeleton } from "https://cdn.jsdelivr.net/npm/three@0.161.0/examples/jsm/utils/SkeletonUtils.js";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.117.1";
 
 const SUPABASE_URL = "https://alyzpwzhsfdfzcvburlp.supabase.co";
@@ -6,6 +8,74 @@ const SUPABASE_KEY = "sb_publishable_GWgCa4ROhkEoVLwgGnSU4Q_xGu44qVL";
 const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const $ = (selector) => document.querySelector(selector);
+
+// One original rigged operative is shared by the local player, practice AI and online opponents.
+const operativeLoader = new GLTFLoader();
+const operativeAssetPromise = operativeLoader.loadAsync("./assets/galaxy_fire_operative_rigged_001.glb")
+ .then((gltf) => gltf)
+ .catch((error) => {
+  console.error("GALAXY FIRE 1 operative GLB failed to load.", error);
+  const message = document.querySelector("#message");
+  if (message) message.textContent = "OPERATIVE MODEL FAILED TO LOAD — CHECK ASSET CONNECTION";
+  return null;
+});
+function attachOperativeVisual(root, role) {
+ if (root.userData.gf1ModelLoading || root.userData.gf1Model) return;
+ root.userData.gf1ModelLoading = true;
+ operativeAssetPromise.then((gltf) => {
+  if (!gltf || !root.parent) return;
+  const model = cloneSkeleton(gltf.scene);
+  const bounds = new THREE.Box3().setFromObject(model);
+  const size = bounds.getSize(new THREE.Vector3());
+  const center = bounds.getCenter(new THREE.Vector3());
+  const scale = 2.55 / Math.max(size.y, 0.001);
+  model.scale.setScalar(scale);
+  model.position.set(-center.x * scale, -bounds.min.y * scale, -center.z * scale);
+  // The in-game camera and weapon direction use -Z as forward.
+  model.rotation.y = Math.PI;
+  model.traverse((node) => {
+   if (node.isMesh) {
+    node.castShadow = true;
+    node.receiveShadow = true;
+    if (node.material) {
+     const materials = Array.isArray(node.material) ? node.material : [node.material];
+     materials.forEach((material) => { material.side = THREE.FrontSide; });
+    }
+   }
+  });
+  root.add(model);
+  const mixer = new THREE.AnimationMixer(model);
+  const actions = {};
+  for (const clip of gltf.animations) actions[clip.name] = mixer.clipAction(clip);
+  root.userData.gf1Model = model;
+  root.userData.gf1ModelMixer = mixer;
+  root.userData.gf1ModelActions = actions;
+  root.userData.gf1ModelAction = null;
+  root.userData.gf1Role = role;
+  setOperativeAnimation(root, "GF1_Idle_Breathing");
+  window.gf1GameOperativeStatus = window.gf1GameOperativeStatus || {};
+  window.gf1GameOperativeStatus[role] = {
+   loaded: true,
+   animations: Object.keys(actions),
+   skeletonBones: model.getObjectByProperty("type", "SkinnedMesh")?.skeleton?.bones?.length || 0
+  };
+  window.dispatchEvent(new CustomEvent("gf1-game-operative-loaded", { detail: { role, ...window.gf1GameOperativeStatus[role] } }));
+ });
+}
+function setOperativeAnimation(root, clipName) {
+ const data = root.userData;
+ const next = data.gf1ModelActions?.[clipName];
+ if (!next || data.gf1ModelAction === next) return;
+ const previous = data.gf1ModelAction;
+ next.reset().fadeIn(previous ? 0.18 : 0).play();
+ if (previous) previous.fadeOut(0.18);
+ data.gf1ModelAction = next;
+}
+function updateOperativeVisual(root, clipName, delta) {
+ if (!root.userData.gf1ModelMixer) return;
+ setOperativeAnimation(root, clipName);
+ root.userData.gf1ModelMixer.update(delta);
+}
 
 const canvas = document.querySelector("#game");
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
@@ -185,47 +255,15 @@ for(let i=0;i<12;i++){
 }
 const player=new THREE.Group();scene.add(player);
 const operativeRig=new THREE.Group();player.add(operativeRig);
-const armor=new THREE.MeshStandardMaterial({color:0x273d4a,roughness:.65});
-const bright=new THREE.MeshStandardMaterial({color:0x50d9e8,emissive:0x0c4852});
-const skin=new THREE.MeshStandardMaterial({color:0xb98565});
-const darkGear=new THREE.MeshStandardMaterial({color:0x17242d,roughness:.82});
-function part(parent,geo,mat,x,y,z){const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;}
-part(operativeRig,new THREE.CapsuleGeometry(.48,.95,5,9),armor,0,1.15,0);
-part(operativeRig,new THREE.SphereGeometry(.38,14,12),skin,0,2.12,0);
-part(operativeRig,new THREE.SphereGeometry(.41,14,12),armor,0,2.34,0);
-part(operativeRig,new THREE.BoxGeometry(.9,.18,.46),bright,0,1.75,-.02);
-part(operativeRig,new THREE.BoxGeometry(.62,.55,.52),armor,0,1.32,-.08);
-const arms=[];
-for(const side of [-1,1]){const arm=part(operativeRig,new THREE.CapsuleGeometry(.14,.58,4,7),armor,side*.48,1.52,-.22);arm.rotation.z=side*-.24;arms.push({mesh:arm,side});}
-const gun=part(operativeRig,new THREE.BoxGeometry(.18,.18,1.25),new THREE.MeshStandardMaterial({color:0x1c252c,metalness:.55,roughness:.4}),.42,1.55,-.55);
-const muzzle=new THREE.Mesh(new THREE.SphereGeometry(.13,8,8),new THREE.MeshBasicMaterial({color:0xffd16a}));muzzle.position.set(.42,1.55,-1.22);muzzle.visible=false;operativeRig.add(muzzle);
-const magazine=part(operativeRig,new THREE.BoxGeometry(.14,.32,.18),darkGear,.42,1.34,-.48);
+attachOperativeVisual(operativeRig,"player");
+const arms=[],legs=[];
+const gun={position:{x:0,y:1.55,z:-.55}};
+const magazine={visible:true,position:{y:1.34}};
+const muzzle=new THREE.Mesh(new THREE.SphereGeometry(.075,8,8),new THREE.MeshBasicMaterial({color:0xffd16a}));
+muzzle.position.set(.24,1.58,-1.12);muzzle.visible=false;operativeRig.add(muzzle);
 const impactFlash=new THREE.Mesh(new THREE.SphereGeometry(.16,8,8),new THREE.MeshBasicMaterial({color:0xffb24a,transparent:true,opacity:.9}));
 impactFlash.visible=false;scene.add(impactFlash);
 let reloadProgress=0,reloadDuration=0;
-const legs=[];
-for(const x of [-.22,.22]){const leg=part(operativeRig,new THREE.CapsuleGeometry(.17,.65,4,7),armor,x,.48,0);legs.push(leg);}
-
-// Original operative field kit: helmet visor, chest rig, shoulder armor, pack and boots.
-const alloy=new THREE.MeshStandardMaterial({color:0x647b83,metalness:.48,roughness:.42});
-const visor=new THREE.MeshStandardMaterial({color:0x102c3a,metalness:.72,roughness:.18,emissive:0x071b25});
-part(operativeRig,new THREE.BoxGeometry(.34,.13,.16),darkGear,0,2.49,-.03);
-part(operativeRig,new THREE.BoxGeometry(.54,.16,.14),visor,0,2.29,-.34);
-part(operativeRig,new THREE.BoxGeometry(.55,.48,.28),darkGear,0,1.55,.31);
-part(operativeRig,new THREE.BoxGeometry(.58,.16,.12),alloy,0,1.88,-.27);
-for(const side of [-1,1]){
- const shoulder=part(operativeRig,new THREE.SphereGeometry(.22,10,8),alloy,side*.53,1.78,-.08);
- shoulder.scale.set(1,.72,1.15);
- part(operativeRig,new THREE.BoxGeometry(.16,.23,.12),darkGear,side*.2,1.53,-.31);
- const knee=part(operativeRig,new THREE.BoxGeometry(.28,.2,.22),alloy,side*.22,.54,-.12);
- knee.rotation.x=-.12;
- part(operativeRig,new THREE.BoxGeometry(.29,.16,.42),darkGear,side*.22,.13,-.02);
-}
-for(let i=0;i<3;i++)part(operativeRig,new THREE.BoxGeometry(.12,.18,.09),alloy,-.17+i*.17,1.68,-.36);
-part(operativeRig,new THREE.BoxGeometry(.14,.32,.12),darkGear,.58,1.24,.02);
-const barrel=part(operativeRig,new THREE.CylinderGeometry(.045,.055,.58,8),alloy,.42,1.57,-1.38);
-barrel.rotation.x=Math.PI/2;
-part(operativeRig,new THREE.BoxGeometry(.22,.24,.34),darkGear,.42,1.55,-.15);
 // Low rocks and broken concrete give each arena cover silhouettes.
 const rockMat=new THREE.MeshStandardMaterial({color:mapKey==="sunfall"?0x80694d:0x515b59,roughness:1});
 for(let i=0;i<22;i++){
@@ -275,7 +313,6 @@ function updateInsertion(dt){
 }
 
 const bots=[];
-const botMat=new THREE.MeshStandardMaterial({color:0x8b3f36});
 const barBackMat=new THREE.MeshBasicMaterial({color:0x172027,depthTest:false,transparent:true,opacity:.9});
 const barFillMat=new THREE.MeshBasicMaterial({color:0x52e58c,depthTest:false});
 function makeHealthBar(){
@@ -286,21 +323,13 @@ function makeHealthBar(){
 }
 for(let i=0;i<(modeKey === "clash_squad" ? 4 : 8);i++){
  const bot=new THREE.Group();scene.add(bot);
- part(bot,new THREE.CapsuleGeometry(.42,.86,4,8),botMat,0,1.05,0);
- part(bot,new THREE.SphereGeometry(.34,12,10),skin,0,1.95,0);
- part(bot,new THREE.BoxGeometry(.72,.16,.3),new THREE.MeshStandardMaterial({color:0xe6a44d}),0,1.58,0);
- const botArms=[],botLegs=[];
- for(const side of [-1,1]){
-  const arm=part(bot,new THREE.CapsuleGeometry(.12,.48,4,7),botMat,side*.43,1.28,-.05);
-  arm.rotation.z=side*-.2;botArms.push({mesh:arm,side});
-  botLegs.push(part(bot,new THREE.CapsuleGeometry(.14,.58,4,7),botMat,side*.2,.43,0));
- }
- const indoorSpawns=[[-10,0],[10,0],[0,-11],[0,11]]; // Spawn the practice squad in open sightlines around the player; indoor building spawns trapped their patrol/LOS route.
+ attachOperativeVisual(bot,"practice_enemy_"+i);
+ const indoorSpawns=[[-10,0],[10,0],[0,-11],[0,11]];
  if(i<indoorSpawns.length){bot.position.set(indoorSpawns[i][0]+(Math.random()-.5)*1.4,0,indoorSpawns[i][1]+(Math.random()-.5)*1.5);}
  else{bot.position.set((Math.random()-.5)*34,0,-12-Math.random()*26);}
  const bar=makeHealthBar();
  const squadRoles=["POINTMAN","FLANKER","SUPPORT","MARKSMAN"];
-bot.userData={hp:100,alive:true,phase:Math.random()*6,healthBar:bar,arms:botArms,legs:botLegs,attackCooldown:1+Math.random()*2,attackWindup:0,strafe:Math.random()<.5?-1:1,botIndex:i,role:squadRoles[i%4],coverTarget:null,coverTimer:0,retreating:false};
+ bot.userData={hp:100,alive:true,phase:Math.random()*6,healthBar:bar,arms:[],legs:[],attackCooldown:1+Math.random()*2,attackWindup:0,strafe:Math.random()<.5?-1:1,botIndex:i,role:squadRoles[i%4],coverTarget:null,coverTimer:0,retreating:false};
  bots.push(bot);
 }
 const audioState={context:null,master:null,music:null,sfx:null,muted:false,started:false,stepClock:0};
@@ -671,14 +700,10 @@ async function startOnlineMatch(){
 }
 function createRemoteOperative(userId){
  const group=new THREE.Group();
- const bodyMat=new THREE.MeshStandardMaterial({color:0x8a4bd1,roughness:.72});
- const trimMat=new THREE.MeshStandardMaterial({color:0x42d9e8,emissive:0x123c48});
- const headMat=new THREE.MeshStandardMaterial({color:0xb98565});
- const body=new THREE.Mesh(new THREE.CapsuleGeometry(.39,.82,4,8),bodyMat);body.position.y=1.05;body.castShadow=true;group.add(body);
- const head=new THREE.Mesh(new THREE.SphereGeometry(.31,12,10),headMat);head.position.y=1.91;head.castShadow=true;group.add(head);
- const chest=new THREE.Mesh(new THREE.BoxGeometry(.68,.2,.34),trimMat);chest.position.set(0,1.48,-.03);group.add(chest);
  group.userData={userId,targetX:0,targetZ:0,targetYaw:0,health:100};
- scene.add(group);onlineState.remotePlayers.set(userId,group);return group;
+ scene.add(group);
+ attachOperativeVisual(group,"online_opponent");
+ onlineState.remotePlayers.set(userId,group);return group;
 }
 function updateRemotePlayer(payload){
  if(!payload||payload.user_id===onlineState.user?.id||!payload.user_id)return;
@@ -930,7 +955,13 @@ function animate(){
  if(onlineState.matchId){
   if(!gameOver)syncOnlineMovement();
   if(performance.now()-onlineState.statePollAt>1100){onlineState.statePollAt=performance.now();refreshMatchSnapshot();}
-  onlineState.remotePlayers.forEach(actor=>{actor.position.x=THREE.MathUtils.lerp(actor.position.x,actor.userData.targetX,.28);actor.position.z=THREE.MathUtils.lerp(actor.position.z,actor.userData.targetZ,.28);actor.rotation.y=actor.userData.targetYaw;});
+  onlineState.remotePlayers.forEach(actor=>{
+   const moving=Math.hypot(actor.userData.targetX-actor.position.x,actor.userData.targetZ-actor.position.z)>.035;
+   actor.position.x=THREE.MathUtils.lerp(actor.position.x,actor.userData.targetX,.28);
+   actor.position.z=THREE.MathUtils.lerp(actor.position.z,actor.userData.targetZ,.28);
+   actor.rotation.y=actor.userData.targetYaw;
+   updateOperativeVisual(actor,moving?"GF1_Run":"GF1_Idle_Breathing",dt);
+  });
  }
  if(gameOver){renderer.render(scene,camera);return;}
  const forward=(keys.KeyW||keys.ArrowUp?-1:0)+(keys.KeyS||keys.ArrowDown?1:0)+joyVec.y;
@@ -956,8 +987,7 @@ function animate(){
  const moving=move.length()>.08;
  if(moving){audioState.stepClock+=dt;const stepInterval=crouching?.62:sprinting||keys.ShiftLeft?.29:.43;if(audioState.stepClock>=stepInterval){audioState.stepClock=0;playFootstep(crouching);}}else audioState.stepClock=0;
  const stride=moving?Math.sin(locomotionPhase):0;
- legs.forEach((l,i)=>{l.rotation.x=moving?stride*(crouching?.28:.55)*(i===0?1:-1):THREE.MathUtils.lerp(l.rotation.x,0,.18);});
- arms.forEach(({mesh,side})=>{mesh.rotation.x=THREE.MathUtils.lerp(mesh.rotation.x,moving?Math.sin(locomotionPhase+Math.PI)*(crouching?.12:.18):0,.16);mesh.rotation.z=side*-.24;});
+ updateOperativeVisual(operativeRig,moving?"GF1_Run":aiming?"GF1_Aim":"GF1_Idle_Breathing",dt);
  operativeRig.position.y=(moving?Math.abs(Math.sin(locomotionPhase*2))*.045:Math.sin(performance.now()*.0018)*.018)-(crouching?.28:0);
  operativeRig.rotation.z=THREE.MathUtils.lerp(operativeRig.rotation.z,moving?-side*.035:0,.12);
  operativeRig.rotation.x=THREE.MathUtils.lerp(operativeRig.rotation.x,aiming?-.025:0,.12);
@@ -980,9 +1010,7 @@ function animate(){
   const stepX=(dx/dist*forward+Math.cos(bot.rotation.y)*sideStep)*dt*2.1;
   const stepZ=(dz/dist*forward-Math.sin(bot.rotation.y)*sideStep)*dt*2.1;
   moveActorWithCollision(bot,stepX,stepZ,.34);
-  const walk=Math.sin(data.phase*8);
-  data.legs.forEach((leg,i)=>{leg.rotation.x=forward!==0?walk*.38*(i===0?1:-1):0;});
-  data.arms.forEach(({mesh,side})=>{mesh.rotation.x=data.attackWindup>0?-.85:Math.sin(data.phase*8+Math.PI)*.18;mesh.rotation.z=side*-.2;});
+   updateOperativeVisual(bot,forward!==0?"GF1_Run":data.attackWindup>0?"GF1_Aim":"GF1_Idle_Breathing",dt);
   if(data.attackWindup>0){
    data.attackWindup-=dt;
    if(data.attackWindup<=0&&playerDist<24&&hasLineOfSight){
